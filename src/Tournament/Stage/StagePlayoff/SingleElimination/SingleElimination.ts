@@ -6,7 +6,7 @@ import { IElementInfo, ISingleEliminationConfig } from '../../../../JSportModule
 import { AnyTeam } from 'jl-sprt-core';
 import { AnyTeamTableItem } from 'jl-sprt-core';
 import { AnySportProfile } from 'jl-sprt-core';
-import { A_Serie } from 'jl-sprt-core';
+import { A_Serie, type IRandomSource } from 'jl-sprt-core';
 import { TypeTableMatchState } from '../../../../JSportModule/';
 import { AnyMatch } from 'jl-sprt-core';
 import { FixtureParticipantRef, IFixtureSlot } from '../../Fixture';
@@ -15,8 +15,8 @@ export class SingleElimination extends BaseStage<IElementInfo, ISingleEliminatio
 
   private _rounds: Round[] = [];
 
-  constructor(info: IElementInfo, config: ISingleEliminationConfig, sportProfile: AnySportProfile) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
-    super(info, config, sportProfile);
+  constructor(info: IElementInfo, config: ISingleEliminationConfig, sportProfile: AnySportProfile, random: IRandomSource) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
+    super(info, config, sportProfile, random);
   }
 
   constructorVerification(config: ISingleEliminationConfig): void {
@@ -87,11 +87,13 @@ export class SingleElimination extends BaseStage<IElementInfo, ISingleEliminatio
 
     const total: number = this.matches.length / ((this.config.opt == 'h&a') ? 2 : 1);
     for (let i = 0; i < teams.length; i += 2) {
+      const serieId = `${this.info.id}-S${total + i / 2 + 1}`;
       out.push(
         this._sportProfile.createSerie({
           teamOne: teams[i + 0],
           teamTwo: teams[i + 1],
-          id: `${this.info.id}-S${total + i / 2 + 1}`,
+          id: serieId,
+          random: this._random.fork(serieId),
           season: this.info.season,
           hws: this.config.roundHalfWeeks[this._rounds.length],
           opt: this.config.opt,

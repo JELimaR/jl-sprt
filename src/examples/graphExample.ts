@@ -1,3 +1,4 @@
+import { createRandomSource } from "jl-sprt-core";
 
 import { TInitialCreator, TPhaseCreator, createGSG } from '../JSportModule/GeneralStageGraph/GSGCreators';
 import { getExampleRankItemsListOrdered, getFederationRankings, getInitialRankingExample, } from './graphData01';
@@ -93,7 +94,7 @@ export function graphExample() {
   console.log(tournamentFromGSGData)
 
   const cal = new JCalendar({ day: 1987 * 378, interv: 0 });
-  const ctx = new SimulationContext(cal);
+  const ctx = new SimulationContext(cal, createRandomSource('graphExample'));
   const tournament = Tournament.create({ id: 'dfki', season: 1988 }, tournamentFromGSGData, ctx, new FootballProfile())
 
   /************************************************************************************************************************************ */

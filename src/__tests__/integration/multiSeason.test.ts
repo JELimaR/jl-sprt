@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { createRandomSource } from "jl-sprt-core";
+import { describe, it, expect } from "vitest";
 import { JCalendar, JDateTime, JDate } from "jl-calendar";
 import { Federation, IFederationCreator, Country, Town } from "../../JSportModule";
 import { IInstitutionCreator, Institution } from "../../JSportModule/data/Entities/Institution";
 import { LeagueSystem, ILeagueSystemCreator } from "../../JSportModule/data/Entities/LeagueSystem";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile, initialTeam, reseedRandom } from "jl-sprt-match";
+import { FootballProfile, initialTeam } from "jl-sprt-match";
 import { teamsAssign } from "../../Tournament/teamsAssign";
 import { SimulationContext } from "../../Tournament/SimulationContext";
 import { Tournament } from "../../Tournament/Tournament";
@@ -22,7 +23,7 @@ import { AdvanceAll } from "../../Tournament/Advance";
 //   - el resto de los equipos conserva su bloque de división
 //   - no se pierden ni se duplican equipos entre temporadas
 //
-// Determinista: reseedRandom(SEED) antes de cada corrida. El store es local al
+// Determinista: cada corrida usa createRandomSource(SEED). El store es local al
 // contexto (ctx.store), sin estado global compartido.
 // -----------------------------------------------------------------------------
 
@@ -113,10 +114,9 @@ function advanceCalendar(cal: JCalendar): void {
  * lo hace por sí solo) y devuelve, por división, la lista ordenada de entity ids.
  */
 function runSeason(federation: Federation): { d01: string[]; d02: string[] } {
-  reseedRandom(SEED);
   const franking = federation.getRanking('S');
   const cal = JCalendar.createFromYear(SEASON);
-  const ctx = new SimulationContext(cal);
+  const ctx = new SimulationContext(cal, createRandomSource(SEED));
   ctx.store.set(franking.context, franking);
 
   federation.updateLeagueSystem(twoDivisionLeagueSystem());
@@ -152,9 +152,6 @@ function runSeason(federation: Federation): { d01: string[]; d02: string[] } {
 }
 
 describe("Integración - multi-temporada con ascensos y descensos", () => {
-  beforeEach(() => {
-    reseedRandom(SEED);
-  });
 
   it("aplica ascensos y descensos entre temporadas sin perder ni duplicar equipos", () => {
     const federation = buildFederationWithTeams();
@@ -201,7 +198,7 @@ describe("Integración - multi-temporada con ascensos y descensos", () => {
     const federation = buildFederationWithTeams();
     const franking = federation.getRanking('S');
     const cal = JCalendar.createFromYear(SEASON);
-    const ctx = new SimulationContext(cal);
+    const ctx = new SimulationContext(cal, createRandomSource(SEED));
     ctx.store.set(franking.context, franking);
     federation.updateLeagueSystem(twoDivisionLeagueSystem());
 

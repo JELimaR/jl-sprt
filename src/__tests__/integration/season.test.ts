@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { createRandomSource } from "jl-sprt-core";
+import { describe, it, expect } from "vitest";
 import { JCalendar, JDateTime } from "jl-calendar";
 import { Federation, IFederationCreator, Country, Town } from "../../JSportModule";
 import { IInstitutionCreator, Institution } from "../../JSportModule/data/Entities/Institution";
 import { LeagueSystem, ILeagueSystemCreator } from "../../JSportModule/data/Entities/LeagueSystem";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile, initialTeam, reseedRandom } from "jl-sprt-match";
+import { FootballProfile, initialTeam } from "jl-sprt-match";
 import { teamsAssign } from "../../Tournament/teamsAssign";
 import { SimulationContext } from "../../Tournament/SimulationContext";
 import { Tournament } from "../../Tournament/Tournament";
@@ -20,7 +21,7 @@ import { AdvanceAll } from "../../Tournament/Advance";
 // store inyectado, SIN singleton global): crear federación -> instituciones ->
 // torneo de división -> asignar teams -> avanzar calendario -> ranking final.
 //
-// Determinista: reseedRandom(SEED) antes de simular. El store es local al test
+// Determinista: el contexto se crea con createRandomSource(SEED). El store es local al test
 // (ctx.store), por lo que NO hay estado global compartido entre tests.
 // -----------------------------------------------------------------------------
 
@@ -54,8 +55,8 @@ function divisionConfig(): ITournamentFromGSGData {
 
 /**
  * Igual que divisionConfig() pero CON sorteo (draw), que dispara el camino
- * teamsDraw -> Bombo -> shuffled. Con la inyección de randomFloat en Bombo,
- * este sorteo también es reproducible bajo reseedRandom(seed).
+ * teamsDraw -> Bombo -> shuffled. Cada Bombo usa una fuente derivada de la etapa,
+ * así que el sorteo también es reproducible con la misma semilla.
  */
 function divisionConfigWithDraw(): ITournamentFromGSGData {
   const cfg = divisionConfig();
@@ -99,9 +100,6 @@ function advanceCalendar(cal: JCalendar): void {
 }
 
 describe("Integración - temporada de una división (end-to-end)", () => {
-  beforeEach(() => {
-    reseedRandom(SEED);
-  });
 
   it("corre una temporada completa y produce un ranking coherente", () => {
     const federation = buildFederationWithTeams();
@@ -113,7 +111,7 @@ describe("Integración - temporada de una división (end-to-end)", () => {
 
     // contexto de simulación (calendario + store local, sin global)
     const cal = JCalendar.createFromYear(SEASON);
-    const ctx = new SimulationContext(cal);
+    const ctx = new SimulationContext(cal, createRandomSource(SEED));
     ctx.store.set(franking.context, franking);
 
     // configurar el league system de la división y crear el torneo
@@ -153,11 +151,10 @@ describe("Integración - temporada de una división (end-to-end)", () => {
 
   /** Corre una temporada con el config dado y devuelve la secuencia pos:institución. */
   function runSeason(configFactory: () => ITournamentFromGSGData): string[] {
-    reseedRandom(SEED);
     const federation = buildFederationWithTeams();
     const franking = federation.getRanking('S');
     const cal = JCalendar.createFromYear(SEASON);
-    const ctx = new SimulationContext(cal);
+    const ctx = new SimulationContext(cal, createRandomSource(SEED));
     ctx.store.set(franking.context, franking);
     federation.updateLeagueSystem(new LeagueSystem({
       category: 'S', isTransition: false,
@@ -174,8 +171,8 @@ describe("Integración - temporada de una división (end-to-end)", () => {
     expect(runSeason(divisionConfig)).toEqual(runSeason(divisionConfig));
   });
 
-  it("es determinista CON sorteo: Bombo usa la fuente sembrada (reseedRandom)", () => {
-    // Con la inyección de randomFloat en Bombo.shuffled, el sorteo es reproducible:
+  it("es determinista CON sorteo: Bombo usa la fuente derivada de la semilla", () => {
+    // Cada Bombo baraja con una fuente derivada de la etapa: el sorteo es reproducible:
     // misma semilla -> mismo emparejamiento -> mismo ranking final.
     expect(runSeason(divisionConfigWithDraw)).toEqual(runSeason(divisionConfigWithDraw));
   });
@@ -184,8 +181,8 @@ describe("Integración - temporada de una división (end-to-end)", () => {
     const federation = buildFederationWithTeams();
     const franking = federation.getRanking('S');
 
-    const ctxA = new SimulationContext(JCalendar.createFromYear(SEASON));
-    const ctxB = new SimulationContext(JCalendar.createFromYear(SEASON));
+    const ctxA = new SimulationContext(JCalendar.createFromYear(SEASON), createRandomSource(SEED));
+    const ctxB = new SimulationContext(JCalendar.createFromYear(SEASON), createRandomSource(SEED));
 
     ctxA.store.set(franking.context, franking);
 

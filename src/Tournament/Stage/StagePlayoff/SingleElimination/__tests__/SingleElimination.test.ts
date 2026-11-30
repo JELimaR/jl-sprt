@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { AnyTeam } from "jl-sprt-core";
+import { AnyTeam, createRandomSource } from "jl-sprt-core";
 import { JCalendar } from "jl-calendar";
 import { SingleElimination } from "../SingleElimination";
-import { FootballProfile, reseedRandom } from "jl-sprt-match";
+import { FootballProfile } from "jl-sprt-match";
 import { AdvanceAll } from "../../../../Advance";
 import { ISingleEliminationConfig, IElementInfo } from "../../../../../JSportModule";
 import { getExampleTeams } from "../../../../../examples/ExampleData";
@@ -74,7 +74,7 @@ describe("SingleElimination - teamsSortForDraw (sembrado bracket)", () => {
 // SingleElimination.getTable — posiciones de los perdedores por ronda
 //
 // Corre una eliminatoria completa (assign + AdvanceAll, determinista con
-// reseedRandom) y verifica que getTable asigna posiciones coherentes:
+// fuente de azar con semilla fija) y verifica que getTable asigna posiciones coherentes:
 //  - un único campeón (pos 1),
 //  - los eliminados en rondas tempranas quedan por debajo de los que avanzan más.
 // -----------------------------------------------------------------------------
@@ -94,10 +94,9 @@ describe("SingleElimination.getTable - posiciones por ronda (end-to-end)", () =>
   }
 
   function runPlayoff() {
-    reseedRandom(13);
     const cal = JCalendar.createFromYear(2000);
     const info: IElementInfo = { id: 'SE', season: 2000 };
-    const se = new SingleElimination(info, playoffConfig(), new FootballProfile());
+    const se = new SingleElimination(info, playoffConfig(), new FootballProfile(), createRandomSource('test'));
     const teams = getExampleTeams(4, 'football', 'SE');
     se.assign(teams, cal);
     AdvanceAll(cal);

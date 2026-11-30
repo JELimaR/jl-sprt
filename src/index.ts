@@ -167,12 +167,15 @@ export type { TSport, IFootballScore, IVolleyballScore, IAmericanFootballScore, 
 export {
   CATEGORIES,
   getCategoryList,
+  // Azar reproducible: SimulationContext y SportWorld se crean con una semilla/fuente.
+  createRandomSource,
   // Contrato de equipaciones de un deporte (lo usan el visualizador y la app).
   fieldKitSlots,
   specialKitSlotsByPosition,
   requiredKitSlotIds,
 } from 'jl-sprt-core';
 export type {
+  IRandomSource,
   IKitSpec,
   IKitSlotSpec,
   KitGarment,

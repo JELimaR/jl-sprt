@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { JCalendar, JDateTime } from 'jl-calendar';
 import { MatchScheduler } from '../MatchScheduler';
-import { AnyTeam, IMatchCreationInfo } from 'jl-sprt-core';
-import { FootballProfile, initialFootballTeam, reseedRandom } from 'jl-sprt-match';
+import { AnyTeam, IMatchCreationInfo, createRandomSource } from 'jl-sprt-core';
+import { FootballProfile, initialFootballTeam } from 'jl-sprt-match';
 
 // -----------------------------------------------------------------------------
 // JEventMatch + MatchScheduler — ORQUESTACIÓN del partido dentro del calendario.
@@ -41,6 +41,7 @@ function matchInfo(overrides: Partial<IMatchCreationInfo<any, any>> = {}): IMatc
     homeTeam: fakeTeam('A'),
     awayTeam: fakeTeam('B'),
     isNeutral: false,
+    random: createRandomSource('test'),
     ...overrides,
   };
 }
@@ -56,7 +57,6 @@ function setup() {
 }
 
 describe('JEventMatch - metadatos del evento', () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it('expone kind = "match" y un label legible con ambos equipos', () => {
     const { ev } = setup();
@@ -71,7 +71,6 @@ describe('JEventMatch - metadatos del evento', () => {
 });
 
 describe('JEventMatch - ciclo de vida en el calendario', () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it('pone el match en juego al alcanzar su instante, sin bloquear (no interactivo)', () => {
     const { cal, ev, match } = setup();

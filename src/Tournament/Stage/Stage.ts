@@ -4,6 +4,7 @@ import { IElementInfo, IRankItem, IStageConfig, Ranking, TCC, TQualyCondition, T
 import { AnyTeamTableItem } from "jl-sprt-core";
 import { SimulationContext } from "../SimulationContext";
 import { Bombo } from "./Bombo";
+import type { IRandomSource } from "jl-sprt-core";
 import { Event_StageEnd } from "./Event_StageEnd";
 import { Event_StageStart } from "./Event_StageStart";
 import { IFixtureSlot } from "./Fixture";
@@ -16,10 +17,13 @@ export type TGS = Stage<IElementInfo, IStageConfig>;
 export abstract class Stage<I extends IElementInfo, C extends IStageConfig> extends TCC<I, C> {
 
   protected _ctx: SimulationContext;
+  /** Fuente de azar de la etapa: de ella derivan sus sorteos y sus partidos. */
+  protected readonly _random: IRandomSource;
 
   constructor(info: I, config: C, ctx: SimulationContext) {
     super(info, config);
     this._ctx = ctx;
+    this._random = ctx.random.fork(info.season).fork(info.id);
     const calendar = ctx.calendar;
 
     /********************************************************************************************************************************************************************************************
@@ -99,6 +103,7 @@ export abstract class Stage<I extends IElementInfo, C extends IStageConfig> exte
   }
 
   get ctx(): SimulationContext { return this._ctx; }
+  get random(): IRandomSource { return this._random; }
 
   abstract get isFinished(): boolean;
 
@@ -120,13 +125,14 @@ export abstract class Stage<I extends IElementInfo, C extends IStageConfig> exte
   createBombosforDraw(teams: IRankItem[]): Bombo<IRankItem>[] {
     let out: Bombo<IRankItem>[] = [];
     let tid = 0;
-    this.config.bombos.forEach((elemsInBombo: number) => {
+    const drawRandom = this._random.fork('draw');
+    this.config.bombos.forEach((elemsInBombo: number, bomboIndex: number) => {
       const elements: IRankItem[] = [];
       for (let i = 0; i < elemsInBombo; i++) {
         elements.push(teams[tid]);
         tid++;
       }
-      out.push(new Bombo(elements));
+      out.push(new Bombo(elements, drawRandom.fork(bomboIndex)));
     })
     return out;
   }

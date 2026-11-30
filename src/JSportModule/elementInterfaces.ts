@@ -42,7 +42,7 @@ export interface IDateTimeDTO {
 export type MatchStateDTO =
   | 'created'
   | 'scheduled'
-  | 'reschuduled'
+  | 'rescheduled'
   | 'postponed'
   | 'playing'
   | 'finished';

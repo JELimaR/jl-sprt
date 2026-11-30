@@ -1,3 +1,4 @@
+import { createRandomSource } from "jl-sprt-core";
 import { JCalendar, JDateTime } from "jl-calendar";
 import { createGSG, TInitialCreator, TPhaseCreator } from "../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../JSportModule/GeneralStageGraph/tournamentFromGSG";
@@ -301,7 +302,7 @@ export function confederationExample() {
 
   // Un único contexto: MISMO calendario y MISMO store para ambos torneos.
   const cal = JCalendar.createFromYear(SEASON);
-  const ctx = new SimulationContext(cal);
+  const ctx = new SimulationContext(cal, createRandomSource('confederationExample'));
 
   // 1) Sembrar rankings de federación (fr_F001..fr_F014).
   getFederationRankings(14).forEach((franking: Ranking) => ctx.store.set(franking.context, franking));

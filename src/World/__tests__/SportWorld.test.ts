@@ -1,3 +1,4 @@
+import { createRandomSource } from "jl-sprt-core";
 import { describe, it, expect } from "vitest";
 import { SportWorld } from "../SportWorld";
 import { JCalendar } from "jl-calendar";
@@ -18,7 +19,7 @@ const town = (id: string, c: string): Town => new Town({ i: id, n: `Town ${id}`,
 
 describe("SportWorld - tiempo y temporada", () => {
   it("createFromYear fija currentSeason y un calendario que arranca en ese año", () => {
-    const world = SportWorld.createFromYear(1986);
+    const world = SportWorld.createFromYear(1986, 'test');
     expect(world.currentSeason).toBe(1986);
     expect(world.calendar).toBeInstanceOf(JCalendar);
     // El calendario arranca en el año de la temporada.
@@ -28,14 +29,14 @@ describe("SportWorld - tiempo y temporada", () => {
   it("acepta un calendario y un RankingStore inyectados (para reconstrucción/persistencia)", () => {
     const cal = JCalendar.createFromYear(2001);
     const store = new RankingStore();
-    const world = new SportWorld(2001, cal, store);
+    const world = new SportWorld(2001, 'test', cal, store);
     expect(world.calendar).toBe(cal);
     expect(world.rankings).toBe(store);
     expect(world.currentSeason).toBe(2001);
   });
 
   it("expone un único RankingStore del mundo", () => {
-    const world = SportWorld.createFromYear(1990);
+    const world = SportWorld.createFromYear(1990, 'test');
     expect(world.rankings).toBeInstanceOf(RankingStore);
     // Mismo store en cada acceso (estado único del mundo).
     expect(world.rankings).toBe(world.rankings);
@@ -44,7 +45,7 @@ describe("SportWorld - tiempo y temporada", () => {
 
 describe("SportWorld - entidades geográficas", () => {
   it("agrega y consulta continentes/países/ciudades", () => {
-    const world = SportWorld.createFromYear(1986);
+    const world = SportWorld.createFromYear(1986, 'test');
     world.addContinent(continent("1"));
     world.addCountry(country("10", "1"));
     world.addTown(town("100", "10"));
@@ -59,14 +60,14 @@ describe("SportWorld - entidades geográficas", () => {
   });
 
   it("getX por id devuelve undefined si no existe", () => {
-    const world = SportWorld.createFromYear(1986);
+    const world = SportWorld.createFromYear(1986, 'test');
     expect(world.getContinent("nope")).toBeUndefined();
     expect(world.getCountry("nope")).toBeUndefined();
     expect(world.getTown("nope")).toBeUndefined();
   });
 
   it("no permite ids duplicados (addX devuelve false y no sobrescribe)", () => {
-    const world = SportWorld.createFromYear(1986);
+    const world = SportWorld.createFromYear(1986, 'test');
     expect(world.addContinent(continent("1"))).toBe(true);
     expect(world.addContinent(continent("1"))).toBe(false);
     expect(world.getContinents().length).toBe(1);
@@ -83,8 +84,8 @@ describe("SportWorld - entidades geográficas", () => {
 
 describe("SportWorld - aislamiento entre mundos", () => {
   it("dos mundos no comparten entidades, calendario ni rankings", () => {
-    const a = SportWorld.createFromYear(1986);
-    const b = SportWorld.createFromYear(1986);
+    const a = SportWorld.createFromYear(1986, 'test');
+    const b = SportWorld.createFromYear(1986, 'test');
 
     a.addContinent(continent("1"));
 

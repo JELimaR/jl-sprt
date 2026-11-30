@@ -24,7 +24,7 @@ export class SportFactoryServer implements ISportFactory {
    * entidades con la simulación (antes vivían aisladas en el EntityHandler singleton).
    * Ver docs/plans/SPORT_WORLD.md.
    */
-  private _world: SportWorld = SportWorld.createFromYear(DEFAULT_WORLD_SEASON);
+  private _world: SportWorld = SportWorld.createFromYear(DEFAULT_WORLD_SEASON, Date.now());
   get world(): SportWorld { return this._world; }
 
   /**
@@ -32,9 +32,12 @@ export class SportFactoryServer implements ISportFactory {
    * reiniciar la simulación. Como los controllers leen `world` de forma perezosa,
    * tras el reset operan sobre el mundo nuevo. (Las sesiones del ElementHandler que
    * referenciaban el mundo anterior quedan huérfanas; conviene limpiarlas aparte.)
+   *
+   * `seed`: semilla del mundo nuevo. Por defecto, la hora actual (cada reinicio es
+   * una simulación distinta); pasar una fija para reproducir un mundo.
    */
-  resetWorld(season: number = DEFAULT_WORLD_SEASON): SportWorld {
-    this._world = SportWorld.createFromYear(season);
+  resetWorld(season: number = DEFAULT_WORLD_SEASON, seed: number | string = Date.now()): SportWorld {
+    this._world = SportWorld.createFromYear(season, seed);
     return this._world;
   }
 

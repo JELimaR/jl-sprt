@@ -1,6 +1,6 @@
+import { createRandomSource } from "jl-sprt-core";
 import { describe, it, expect } from "vitest";
 import { confederationExample } from "../../examples/confederationExample";
-import { reseedRandom } from "jl-sprt-match";
 
 // -----------------------------------------------------------------------------
 // Integración — torneos acoplados (Champions A -> Europa B)
@@ -11,11 +11,10 @@ import { reseedRandom } from "jl-sprt-match";
 // grupos de A termina; el ReOrderStageNode acomoda el cruce. B debe correr hasta
 // la final sin lanzar (antes esto era imposible: asignarTeams2 lanzaba al crear B).
 //
-// Determinista con reseedRandom(13).
+// Determinista: el ejemplo usa una fuente de azar con semilla fija.
 // -----------------------------------------------------------------------------
 describe("Integración - torneos de confederación acoplados (A -> B)", () => {
   it("corre A y B acoplados end-to-end sin lanzar (resolución diferida + reOrder)", () => {
-    reseedRandom(13);
     expect(() => confederationExample()).not.toThrow();
   });
 });

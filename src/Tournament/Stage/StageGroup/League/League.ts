@@ -1,6 +1,6 @@
 
 import { JCalendar } from "jl-calendar";
-import { arr2, AnyTeam, TypeBaseStageOption, AnyMatch, AnyTeamTableItem, AnySportProfile } from "jl-sprt-core";
+import { arr2, AnyTeam, TypeBaseStageOption, AnyMatch, AnyTeamTableItem, AnySportProfile, type IRandomSource } from "jl-sprt-core";
 import { IElementInfo, ILeagueConfig, TypeTableMatchState } from "../../../../JSportModule";
 import { BaseStage } from "../../BaseStage";
 import { robinRoundSchedulingFunction } from "./RoundRobin";
@@ -18,8 +18,8 @@ export class League extends BaseStage<IElementInfo, ILeagueConfig> {
    * Quedan desconocidos los participants y por tanto no se crean los turns
    *        -> ESTOS SE CREAN EN LA ASIGNACION -> función assign()
    */
-  constructor(info: IElementInfo, config: ILeagueConfig, sportProfile: AnySportProfile) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
-    super(info, config, sportProfile);
+  constructor(info: IElementInfo, config: ILeagueConfig, sportProfile: AnySportProfile, random: IRandomSource) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
+    super(info, config, sportProfile, random);
     this.config.turnHalfWeeks = config.turnHalfWeeks;
     this.config.turnHalfWeeksSchedule = config.turnHalfWeeksSchedule;
   }
@@ -115,14 +115,16 @@ export class League extends BaseStage<IElementInfo, ILeagueConfig> {
     const total: number = this.matches.length;
     for (let i = 0; i < teams.length; i += 2) {
 
+      const matchId = `${this.info.id}-T${turnNumber}-M${total + i / 2 + 1}`;
       const match = this._sportProfile.createMatch({
         awayTeam: teams[i],
         homeTeam: teams[i + 1],
         hw: this.config.turnHalfWeeks[turnNumber - 1],
         season: this.info.season,
-        id: `${this.info.id}-T${turnNumber}-M${total + i / 2 + 1}`,
+        id: matchId,
         // allowedDraw: true,
         isNeutral: this.config.opt == 'neutral',
+        random: this._random.fork(matchId),
       })
 
       out.push(match);

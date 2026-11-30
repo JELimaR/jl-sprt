@@ -1,7 +1,10 @@
 import { JDate } from "jl-calendar";
 import { Country, IFederationCreator, IFederationData, IInstitutionCreator, Institution, Town } from "../JSportModule";
-import { AnyTeam } from "jl-sprt-core";
-import { ProfilesFactory, TSport, initialTeam, randomFloat } from "jl-sprt-match";
+import { AnyTeam, createRandomSource } from "jl-sprt-core";
+import { ProfilesFactory, TSport, initialTeam } from "jl-sprt-match";
+
+/** Fuente de azar de los ejemplos (semilla fija: resultados reproducibles). */
+const EXAMPLE_RANDOM = createRandomSource('ExampleData');
 
 /**
  * Teams de ejemplo. Cada uno recibe atributos, staff e instalaciones de su
@@ -24,9 +27,9 @@ export const getExampleTeams = (n: number, sport: TSport, pid: string = ''): Any
           headquarters: new Town({ i: tid, n: tid, c: cid, p: 2, a: 5 }),
           funtationDay: new JDate(13556),
           sport: sport,
-          trainingFacilities: randomFloat(),
+          trainingFacilities: EXAMPLE_RANDOM.next(),
         }),
-        ...initialTeam(sport, randomFloat),
+        ...initialTeam(sport, EXAMPLE_RANDOM.next),
       })
     )
   }
@@ -65,7 +68,7 @@ export const getInstitutionCreators = (count: number, cid: string) => {
       headquarters: new Town({ i: tid, n: tid, c: cid, p: 2, a: 5 }),
       funtationDay: new JDate(13556),
       sport: "football",
-      trainingFacilities: randomFloat(),
+      trainingFacilities: EXAMPLE_RANDOM.next(),
     })
 
   }

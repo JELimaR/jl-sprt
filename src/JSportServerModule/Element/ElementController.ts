@@ -41,7 +41,6 @@ import {
   scoreValue,
   TSupportedMatchScore,
   initialTeam,
-  randomFloat,
 } from "jl-sprt-match";
 import type { AnyMatch, AnyTeam, TypeCategory } from "jl-sprt-core";
 import type { TypeHalfWeekOfYear } from "jl-calendar";
@@ -164,7 +163,7 @@ export class ElementController implements IElementController {
 
     // El SimulationContext es una VISTA del mundo: comparte su calendario único y su
     // store de rankings. El torneo agenda sus eventos en el calendario del mundo.
-    const ctx = new SimulationContext(world.calendar, world.rankings);
+    const ctx = new SimulationContext(world.calendar, world.random.fork('tournaments'), world.rankings);
 
     // 1. Crear las entidades (instituciones) EN EL MUNDO y obtener sus teams. El
     //    nombre legible queda en la Institution; el team lo expone vía `name`.
@@ -186,7 +185,7 @@ export class ElementController implements IElementController {
         sport,
       });
       // Valores iniciales con el helper transitorio de jl-sprt-match (teams distintos).
-      inst.createTeam(category, initialTeam(sport, randomFloat));
+      inst.createTeam(category, initialTeam(sport, world.random.fork('initial-team').fork(`${instId}/${category}`).next));
       world.addInstitution(inst);
       return inst.getTeam(category)!;
     });

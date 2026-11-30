@@ -1,5 +1,5 @@
 import { CollectionsUtilsFunctions } from "jl-utlts";
-import { randomFloat } from "jl-sprt-match";
+import type { IRandomSource } from "jl-sprt-core";
 
 const CUF = CollectionsUtilsFunctions.getInstance();
 
@@ -12,9 +12,13 @@ export class Bombo<T> {
 	public _elements: T[];
 	private _stack: T[] = [];
 	private _state: 'reseted' | 'started' | 'finished';
+	private readonly _random: IRandomSource;
 
-	constructor(elements: T[]) {
+	/** `random`: fuente propia del sorteo (derivada de la de su etapa). */
+	constructor(elements: T[], random: IRandomSource) {
+		if (!random) throw new Error('Bombo: random source is required');
 		this._elements = elements;
+		this._random = random;
 		this._state = 'reseted';
 	}
 
@@ -23,9 +27,9 @@ export class Bombo<T> {
 	private start(): void {
 		if (this._state === 'reseted') {
 			this._stack = [...this._elements];
-      // Se inyecta la fuente de aleatoriedad compartida (randomSource) para que el
-      // sorteo sea reproducible con reseedRandom(seed), igual que la simulación.
-      this._stack = CUF.shuffled<T>({ array: this._stack, randFunction: randomFloat });
+      // El sorteo usa la fuente propia del bombo: es reproducible a partir de la
+      // semilla de la simulación y no depende de otros sorteos ni partidos.
+      this._stack = CUF.shuffled<T>({ array: this._stack, randFunction: this._random.next });
 		}
 		this._state = 'started';
 	}

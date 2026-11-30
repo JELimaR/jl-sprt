@@ -4,7 +4,7 @@ import { IBaseStageConfig, IElementInfo, TCC, TypeTableMatchState } from "../../
 import { AnyTeam }from "jl-sprt-core";
 import { AnyMatch } from "jl-sprt-core";
 import { AnyTeamTableItem } from "jl-sprt-core";
-import { AnySportProfile } from "jl-sprt-core";
+import { AnySportProfile, type IRandomSource } from "jl-sprt-core";
 import { IFixtureSlot } from "./Fixture";
 
 /**
@@ -22,10 +22,14 @@ export abstract class BaseStage<I extends IElementInfo, C extends IBaseStageConf
    */
   private _participants: Map<number, AnyTeam> = new Map<number, AnyTeam>();
   protected _sportProfile: AnySportProfile;
+  /** Fuente de azar del BaseStage: cada partido/serie deriva la suya por id. */
+  protected readonly _random: IRandomSource;
 
-  constructor(info: I, config: C, sportProfile: AnySportProfile) {
+  constructor(info: I, config: C, sportProfile: AnySportProfile, random: IRandomSource) {
     super(info, config);
+    if (!random) throw new Error(`BaseStage ${info.id}: random source is required`);
     this._sportProfile = sportProfile;
+    this._random = random;
     this.constructorVerification(config);
   }
 

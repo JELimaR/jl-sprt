@@ -4,23 +4,23 @@ import { JCalendar } from "jl-calendar";
 import { IElementInfo, IStageGroupConfig } from "../../../../JSportModule";
 import { SimulationContext } from "../../../SimulationContext";
 import { getExampleTeams } from "../../../../examples/ExampleData";
-import { FootballProfile, reseedRandom } from "jl-sprt-match";
+import { FootballProfile } from "jl-sprt-match";
 import { IRankItem } from "../../../../JSportModule";
-import { AnyTeam } from "jl-sprt-core";
+import { AnyTeam, createRandomSource } from "jl-sprt-core";
 
 // -----------------------------------------------------------------------------
 // StageGroup — validaciones de construcción (Stage + propias) y reparto de equipos.
 //
 // Cubre lo que hoy no tenía test unitario propio: las validaciones fuertes del
 // constructor de Stage/StageGroup y el reparto serpentina (teamsNoDraw) vs sorteo
-// determinista (teamsDraw con reseedRandom).
+// determinista (teamsDraw con fuente de azar de semilla fija).
 // -----------------------------------------------------------------------------
 
 const SEASON = 2000;
 const SEED = 13;
 
 function ctx() {
-  return new SimulationContext(JCalendar.createFromYear(SEASON));
+  return new SimulationContext(JCalendar.createFromYear(SEASON), createRandomSource(SEED));
 }
 
 function info(id = 'SG'): IElementInfo {
@@ -112,7 +112,6 @@ describe("StageGroup - validación propia (bombos vs participantsPerGroup)", () 
 });
 
 describe("StageGroup - reparto de equipos", () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it("teamsNoDraw (sin intervalOfDrawDate): reparte todos los equipos sin perder ni duplicar", () => {
     const c = baseConfig(); // sin intervalOfDrawDate -> serpentina determinista

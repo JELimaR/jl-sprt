@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { createRandomSource } from "jl-sprt-core";
+import { describe, it, expect } from "vitest";
 import { JDate } from "jl-calendar";
 import { SportWorld } from "../SportWorld";
 import { Federation, IFederationCreator, Country, Town } from "../../JSportModule";
@@ -6,7 +7,7 @@ import { IInstitutionCreator, Institution } from "../../JSportModule/data/Entiti
 import { LeagueSystem, ILeagueSystemCreator } from "../../JSportModule/data/Entities/LeagueSystem";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { initialTeam, reseedRandom } from "jl-sprt-match";
+import { initialTeam } from "jl-sprt-match";
 
 // -----------------------------------------------------------------------------
 // SportWorld — Paso 4: ciclo de temporada (runSeason + closeSeason) a nivel
@@ -80,8 +81,8 @@ function buildFederationWithTeams(): Federation {
 }
 
 /** Mundo con una federación de 2 divisiones, LeagueSystem configurado. */
-function buildWorld(): { world: SportWorld; federation: Federation } {
-  const world = SportWorld.createFromYear(SEASON);
+function buildWorld(seed: number | string = SEED): { world: SportWorld; federation: Federation } {
+  const world = SportWorld.createFromYear(SEASON, seed);
   const federation = buildFederationWithTeams();
   federation.updateLeagueSystem(twoDivisionLeagueSystem());
   world.addFederation(federation);
@@ -89,9 +90,6 @@ function buildWorld(): { world: SportWorld; federation: Federation } {
 }
 
 describe("SportWorld - ciclo de temporada (federación, clubes)", () => {
-  beforeEach(() => {
-    reseedRandom(SEED);
-  });
 
   it("openSeasonTournaments siembra los torneos de la federación en la temporada actual", () => {
     const { world } = buildWorld();
@@ -162,9 +160,38 @@ describe("SportWorld - ciclo de temporada (federación, clubes)", () => {
   });
 
   it("closeSeason sin federaciones con LeagueSystem no crea torneos (mundo vacío)", () => {
-    const world = SportWorld.createFromYear(SEASON);
+    const world = SportWorld.createFromYear(SEASON, SEED);
     world.closeSeason();
     expect(world.currentSeason).toBe(SEASON + 1);
     expect(world.tournaments.length).toBe(0);
+  });
+
+  it("misma semilla => misma historia (ranking tras una temporada)", () => {
+    const rankingAfterSeason = (seed: number) => {
+      const { world, federation } = buildWorld(seed);
+      world.openSeasonTournaments();
+      world.runSeason();
+      world.closeSeason();
+      return federation.getRanking('S').getRankTable().map((r) => r.team.entity.id);
+    };
+    expect(rankingAfterSeason(SEED)).toEqual(rankingAfterSeason(SEED));
+  });
+
+  it("semillas distintas => historias distintas", () => {
+    const resultsOfSeason = (seed: number) => {
+      const { world } = buildWorld(seed);
+      world.openSeasonTournaments();
+      world.runSeason();
+      return world.tournaments
+        .flatMap((t) => [...t.stagesMap.values()])
+        .flatMap((stage: any) => stage.groups ?? (stage.playoff ? [stage.playoff] : []))
+        .flatMap((bs: any) => bs.matches)
+        .map((m: any) => m.describeScore())
+        .join('|');
+    };
+    const base = resultsOfSeason(1);
+    expect(base.length).toBeGreaterThan(0);
+    const others = [2, 3, 4].map(resultsOfSeason);
+    expect(others.some((r) => r !== base)).toBe(true);
   });
 });

@@ -1,5 +1,5 @@
 import { JCalendar } from "jl-calendar";
-import { AnySportProfile } from "jl-sprt-core";
+import { AnySportProfile, createRandomSource, type IRandomSource } from "jl-sprt-core";
 import { RankingStore } from "../JSportModule/Ranking/RankingStore";
 import { Confederation } from "../JSportModule/data/Entities/Confederation";
 import { Federation } from "../JSportModule/data/Entities/Federation";
@@ -48,6 +48,13 @@ export class SportWorld {
   /** Rankings del mundo: vigente (`_current`) + histórico por temporada (`getBySeason`). */
   private readonly _rankings: RankingStore;
 
+  /**
+   * Semilla del mundo y su fuente de azar raíz. Toda la historia (sorteos,
+   * partidos, valores iniciales) se deriva de ella: misma semilla ⇒ mismo mundo.
+   */
+  private readonly _seed: number | string;
+  private readonly _random: IRandomSource;
+
   // --- Entidades geográficas ---
   private _continents: Map<string, Continent> = new Map();
   private _countries: Map<string, Country> = new Map();
@@ -68,16 +75,18 @@ export class SportWorld {
   /** Torneos de la temporada en curso, por `idConfig`. */
   private _tournaments: Map<string, Tournament> = new Map();
 
-  constructor(season: number, calendar?: JCalendar, rankings?: RankingStore) {
+  constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
     this._currentSeason = season;
+    this._seed = seed;
+    this._random = createRandomSource(seed);
     this._calendar = calendar ?? JCalendar.createFromYear(season);
     this._rankings = rankings ?? new RankingStore();
-    this._ctx = new SimulationContext(this._calendar, this._rankings);
+    this._ctx = new SimulationContext(this._calendar, this._random.fork('tournaments'), this._rankings);
   }
 
   /** Crea un mundo nuevo cuyo calendario arranca en el año `season`. */
-  static createFromYear(season: number): SportWorld {
-    return new SportWorld(season);
+  static createFromYear(season: number, seed: number | string): SportWorld {
+    return new SportWorld(season, seed);
   }
 
   // ==========================================================================
@@ -87,6 +96,10 @@ export class SportWorld {
   get currentSeason(): number { return this._currentSeason; }
   get calendar(): JCalendar { return this._calendar; }
   get rankings(): RankingStore { return this._rankings; }
+  /** Semilla con la que se creó el mundo. */
+  get seed(): number | string { return this._seed; }
+  /** Fuente de azar raíz del mundo (derivar con `fork(clave)`; no consumir directo). */
+  get random(): IRandomSource { return this._random; }
   /** Contexto del mundo para el motor de torneos (vista: calendar + rankings + configs). */
   get ctx(): SimulationContext { return this._ctx; }
   /** Torneos de la temporada en curso. */

@@ -112,17 +112,35 @@ federationsData.forEach((fed) => entities.createFederation(fed));
 ### 2. Creación y ejecución de un torneo
 
 ```typescript
-import { Tournament } from 'jl-sprt';
+import { Tournament, SimulationContext, createRandomSource } from 'jl-sprt';
 import { FootballProfile } from 'jl-sprt-match';
 
-// Tournament.create requiere: info, datos GSG, calendario y un SportProfile
+// El contexto agrupa calendario, rankings y la fuente de azar raíz de la simulación.
+const ctx = new SimulationContext(cal, createRandomSource(1234));
+
+// Tournament.create requiere: info, datos GSG, contexto y un SportProfile
 const tournament = Tournament.create(
   { id: 'trn_001', season: 2024 },
   tournamentFromGSGData,
-  cal,
+  ctx,
   new FootballProfile()
 );
 ```
+
+### Azar reproducible
+
+Toda la aleatoriedad (sorteos, partidos, valores iniciales) sale de **fuentes derivadas
+por clave** (`IRandomSource` de `jl-sprt-core`): misma semilla ⇒ misma historia, sin
+importar el orden en que se simule cada parte.
+
+```
+SportWorld(seed) → 'tournaments' → temporada → etapa ─┬─ 'draw' → bombo i
+                                                      └─ grupo/playoff → partido/serie (por id)
+```
+
+- `SportWorld.createFromYear(season, seed)` y `new SimulationContext(cal, random)` exigen la semilla/fuente.
+- Cada `Stage` deriva `ctx.random.fork(season).fork(stageId)`; cada `Bombo`, partido y serie recibe su propia hija.
+- `SportFactoryServer.resetWorld(season, seed)` usa la hora actual si no se indica semilla.
 
 ### 3. Rankings
 

@@ -2,7 +2,7 @@
 import { getExampleTeams } from "./ExampleData";
 import { JEvent, JCalendar, IJDTCreator, JDateTime } from "jl-calendar";
 import { IFederationData, IGenericRankItem, IRankItem, ITournamentConfig, Ranking, TypeRanking } from "../JSportModule";
-import { AnyTeam } from "jl-sprt-core";
+import { AnyTeam, createRandomSource } from "jl-sprt-core";
 import { GeneralStageGraph } from "../JSportModule/GeneralStageGraph/GeneralStageGraph";
 import { createGSG, TInitialCreator, TPhaseCreator } from "../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData, tournamentFromGSG } from "../JSportModule/GeneralStageGraph/tournamentFromGSG";
@@ -94,7 +94,7 @@ export function systemExample_01() {
   for (let Y = 1158; Y <= Y_END; Y++) {
     console.log('-------------------------------', Y, '------------------------------------')
     const cal = JCalendar.createFromYear(Y);
-    const ctx = new SimulationContext(cal);
+    const ctx = new SimulationContext(cal, createRandomSource('systemExample_01'));
     mostrarFecha(cal.now)
 
     // ranking de la federacion al inicio de la temporada

@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { JCalendar, JDateTime, JDate } from "jl-calendar";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile, reseedRandom } from "jl-sprt-match";
+import { FootballProfile } from "jl-sprt-match";
 import { SimulationContext } from "../SimulationContext";
 import { Tournament } from "../Tournament";
 import { teamsAssign } from "../teamsAssign";
 import { Ranking } from "../../JSportModule/Ranking";
 import { IRankItem } from "../../JSportModule/Ranking/interfaces";
-import { AnyTeam } from "jl-sprt-core";
+import { AnyTeam, createRandomSource } from "jl-sprt-core";
 
 const SEED = 13;
 const SEASON = 1156;
@@ -51,14 +51,13 @@ function ligConfig(tournamentId: string, origin: string): ITournamentFromGSGData
 
 function newCtx(): SimulationContext {
   const cal = JCalendar.createFromYear(SEASON);
-  return new SimulationContext(cal);
+  return new SimulationContext(cal, createRandomSource(SEED));
 }
 
 // -----------------------------------------------------------------------------
 // Caso sin diferidos: resuelve el ini_ inmediatamente
 // -----------------------------------------------------------------------------
 describe("teamsAssign - sin orígenes diferidos", () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it("resuelve y guarda ini_<id> de inmediato cuando el origen ya está en el store", () => {
     const ctx = newCtx();
@@ -90,7 +89,6 @@ describe("teamsAssign - sin orígenes diferidos", () => {
 // Caso diferido: el origen rs_ llega después (durante la "simulación")
 // -----------------------------------------------------------------------------
 describe("teamsAssign - con origen diferido", () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it("NO guarda ini_<id> hasta que el origen diferido llega al store", () => {
     const ctx = newCtx();

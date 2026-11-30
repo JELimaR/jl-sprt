@@ -1,4 +1,5 @@
 import { JCalendar } from "jl-calendar";
+import type { IRandomSource } from "jl-sprt-core";
 import { RankingStore } from "../JSportModule/Ranking/RankingStore";
 import { TournamentConfigStore } from "./TournamentConfigStore";
 
@@ -13,6 +14,9 @@ import { TournamentConfigStore } from "./TournamentConfigStore";
  *    `idConfig`). Análogo al `store` pero para "qué torneos existen y cómo se
  *    relacionan"; es el prerrequisito de la validación cross-tournament y de la
  *    resolución diferida de equipos (ver docs/plans/RUNTIME_VALIDATIONS.md §7).
+ *  - `random`: fuente de azar raíz de la simulación. Cada etapa deriva la suya
+ *    (`random.fork(season).fork(stageId)`) y de ella salen sus sorteos y partidos,
+ *    así la historia es reproducible y no depende del orden de simulación.
  *
  * Antes, el store de rankings era un singleton de módulo (`globalFinishedRankingsMap`),
  * lo que hacía que distintas corridas (y los tests) compartieran estado global. Ahora
@@ -23,13 +27,17 @@ export class SimulationContext {
   readonly calendar: JCalendar;
   readonly store: RankingStore;
   readonly tournaments: TournamentConfigStore;
+  readonly random: IRandomSource;
 
   constructor(
     calendar: JCalendar,
+    random: IRandomSource,
     store: RankingStore = new RankingStore(),
     tournaments: TournamentConfigStore = new TournamentConfigStore(),
   ) {
+    if (!random) throw new Error('SimulationContext: random source is required');
     this.calendar = calendar;
+    this.random = random;
     this.store = store;
     this.tournaments = tournaments;
   }
@@ -40,8 +48,9 @@ export class SimulationContext {
  */
 export function createSimulationContext(
   calendar: JCalendar,
+  random: IRandomSource,
   store?: RankingStore,
   tournaments?: TournamentConfigStore,
 ): SimulationContext {
-  return new SimulationContext(calendar, store, tournaments);
+  return new SimulationContext(calendar, random, store, tournaments);
 }

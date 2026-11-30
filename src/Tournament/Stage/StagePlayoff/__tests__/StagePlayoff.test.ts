@@ -4,8 +4,8 @@ import { JCalendar, TypeHalfWeekOfYear } from "jl-calendar";
 import { IElementInfo, IStagePlayoffConfig, IRankItem } from "../../../../JSportModule";
 import { SimulationContext } from "../../../SimulationContext";
 import { getExampleTeams } from "../../../../examples/ExampleData";
-import { FootballProfile, reseedRandom } from "jl-sprt-match";
-import { AnyTeam } from "jl-sprt-core";
+import { FootballProfile } from "jl-sprt-match";
+import { AnyTeam, createRandomSource } from "jl-sprt-core";
 
 // -----------------------------------------------------------------------------
 // StagePlayoff — construcción, drawRulesValidate y sorteo/asignación.
@@ -15,7 +15,7 @@ const SEASON = 2000;
 const SEED = 13;
 
 function ctx() {
-  return new SimulationContext(JCalendar.createFromYear(SEASON));
+  return new SimulationContext(JCalendar.createFromYear(SEASON), createRandomSource(SEED));
 }
 
 function info(id = 'SP'): IElementInfo {
@@ -82,7 +82,6 @@ describe("StagePlayoff - drawRulesValidate (empareja i vs N-1-i)", () => {
 });
 
 describe("StagePlayoff - asignación de equipos", () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it("sin sorteo: asigna los participantes al playoff", () => {
     const sp = new StagePlayoff(info(), baseConfig(), ctx(), new FootballProfile());

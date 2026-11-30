@@ -1,3 +1,4 @@
+import { createRandomSource } from "jl-sprt-core";
 import { JCalendar, JDateTime } from "jl-calendar";
 import { getExampleTeams } from "./ExampleData";
 import { League } from "../Tournament/Stage/StageGroup/League/League";
@@ -35,7 +36,7 @@ export function americanFootballBaseStageExample() {
   const league = new League({
     id: 'AFL1-1',
     season: 1986,
-  }, leagueConfig, new AmericanFootballProfile());
+  }, leagueConfig, new AmericanFootballProfile(), createRandomSource('americanFootballBaseStageExample').fork(0));
 
   league.assign(selectionL, cal);
 
@@ -55,7 +56,7 @@ export function americanFootballBaseStageExample() {
   const singleElimination = new SingleElimination({
     id: 'AFC',
     season: 1986
-  }, singleConfig, new AmericanFootballProfile());
+  }, singleConfig, new AmericanFootballProfile(), createRandomSource('americanFootballBaseStageExample').fork(1));
 
   singleElimination.assign(selectionC, cal);
 

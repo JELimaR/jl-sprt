@@ -2,13 +2,13 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { JCalendar, JDateTime } from "jl-calendar";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile, ProfilesFactory, initialTeam, reseedRandom } from "jl-sprt-match";
+import { FootballProfile, ProfilesFactory, initialTeam } from "jl-sprt-match";
 import { SimulationContext } from "../SimulationContext";
 import { Tournament } from "../Tournament";
 import { teamsAssign } from "../teamsAssign";
 import { Ranking } from "../../JSportModule/Ranking";
 import { IRankItem } from "../../JSportModule/Ranking/interfaces";
-import { AnyTeam } from "jl-sprt-core";
+import { AnyTeam, createRandomSource } from "jl-sprt-core";
 import { AdvanceAll } from "../../Tournament/Advance";
 
 // -----------------------------------------------------------------------------
@@ -19,7 +19,7 @@ import { AdvanceAll } from "../../Tournament/Advance";
 // eliminatoria produce [finalistas, perd_semi, ...] + ramas arrastradas), el ranking
 // final debe tener pos 1..N sin repetidos. Antes cada rama traía su pos relativo.
 //
-// Determinista con reseedRandom(SEED).
+// Determinista: fuente createRandomSource(SEED).
 // -----------------------------------------------------------------------------
 
 const SEED = 13;
@@ -97,14 +97,13 @@ function ligaConfig(): ITournamentFromGSGData {
 
 function newCtx(): SimulationContext {
   const cal = JCalendar.createFromYear(SEASON);
-  return new SimulationContext(cal);
+  return new SimulationContext(cal, createRandomSource(SEED));
 }
 
 // -----------------------------------------------------------------------------
 // Tournament.create y coherencia del GSG
 // -----------------------------------------------------------------------------
 describe("Tournament - create / graph", () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it("create arma las phases desde la config", () => {
     const ctx = newCtx();
@@ -127,7 +126,6 @@ describe("Tournament - create / graph", () => {
 // getRelativeRank: context tr_, metadata, y pos GLOBAL 1..N sin repetidos
 // -----------------------------------------------------------------------------
 describe("Tournament - getRelativeRank", () => {
-  beforeEach(() => reseedRandom(SEED));
 
   it("liga simple: ranking final con context tr_ y metadata de tournament", () => {
     const ctx = newCtx();
@@ -168,7 +166,6 @@ describe("Tournament - getRelativeRank", () => {
 
   it("es determinista: mismo ranking final con misma semilla", () => {
     const run = () => {
-      reseedRandom(SEED);
       const ctx = newCtx();
       ctx.store.set('fr_SRC', blockedRanking('fr_SRC', 4));
       const t = Tournament.create({ id: 'T5', season: SEASON }, multiPhaseConfig(), ctx, new FootballProfile());

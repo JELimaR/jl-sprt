@@ -1,3 +1,4 @@
+import { createRandomSource } from "jl-sprt-core";
 import { JCalendar, JDateTime } from "jl-calendar";
 import { getExampleTeams } from "./ExampleData";
 import { StagePlayoff } from "../Tournament/Stage/StagePlayoff/StagePlayoff";
@@ -17,7 +18,7 @@ const selection = getExampleTeams(150, "football", 'Team') as FootballTeam[];
 export function stageExample01() {
 
   const cal = JCalendar.createFromYear(1986);
-  const ctx = new SimulationContext(cal);
+  const ctx = new SimulationContext(cal, createRandomSource('stageExample01'));
 
   const rankItemArr: IRankItem[] = selection.map((t: FootballTeam, i: number) => { return { pos: i + 1, team: t, origin: 'rankingInicial' } });
   const ranking: TypeRanking = { context: 'rankingInicial', items: rankItemArr, teams: rankItemArr.map(e => e.team) }
