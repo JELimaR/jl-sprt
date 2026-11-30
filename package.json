@@ -34,7 +34,7 @@
     "graphology-simple-path": "^0.2.0",
     "graphology-types": "^0.24.8",
     "jl-calendar": "^2.4.1",
-    "jl-sprt-core": "^5.0.0",
+    "jl-sprt-core": "^4.1.0",
     "jl-sprt-match": "^4.0.0",
     "jl-utlts": "^1.4.0"
   }
