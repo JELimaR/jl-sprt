@@ -2,6 +2,7 @@ import { JCalendar } from "jl-calendar";
 import type { IRandomSource } from "jl-sprt-core";
 import { RankingStore } from "../JSportModule/Ranking/RankingStore";
 import { TournamentConfigStore } from "./TournamentConfigStore";
+import { RivalryRegistry } from "./Rivalry";
 
 /**
  * Contexto de una simulación.
@@ -28,18 +29,25 @@ export class SimulationContext {
   readonly store: RankingStore;
   readonly tournaments: TournamentConfigStore;
   readonly random: IRandomSource;
+  /**
+   * Rivalidades entre clubes (Rivalry.ts): las usa la importancia de cada partido y se
+   * actualizan con los resultados.
+   */
+  readonly rivalries: RivalryRegistry;
 
   constructor(
     calendar: JCalendar,
     random: IRandomSource,
     store: RankingStore = new RankingStore(),
     tournaments: TournamentConfigStore = new TournamentConfigStore(),
+    rivalries: RivalryRegistry = new RivalryRegistry(),
   ) {
     if (!random) throw new Error('SimulationContext: random source is required');
     this.calendar = calendar;
     this.random = random;
     this.store = store;
     this.tournaments = tournaments;
+    this.rivalries = rivalries;
   }
 }
 

@@ -25,7 +25,7 @@ export class StageGroup extends Stage<IElementInfo, IStageGroupConfig> {
       }
       const GConfig: ILeagueConfig = { ...config.bsConfig };
       GConfig.participantsNumber = config.participantsPerGroup[i];
-      const group = new League(GInfo, GConfig, sportProfile, this._random.fork(GInfo.id))
+      const group = new League(GInfo, GConfig, sportProfile, this._random.fork(GInfo.id), ctx.rivalries)
       this._groups.push(group)
     }
 

@@ -6,6 +6,7 @@ import { AnyMatch } from "jl-sprt-core";
 import { AnyTeamTableItem } from "jl-sprt-core";
 import { AnySportProfile, type IRandomSource } from "jl-sprt-core";
 import { IFixtureSlot } from "./Fixture";
+import type { RivalryRegistry } from "../Rivalry";
 
 /**
  * En el BaseStage es donde se configuran las rondas o turnos y los partidos de un torneo.
@@ -25,8 +26,12 @@ export abstract class BaseStage<I extends IElementInfo, C extends IBaseStageConf
   /** Fuente de azar del BaseStage: cada partido/serie deriva la suya por id. */
   protected readonly _random: IRandomSource;
 
-  constructor(info: I, config: C, sportProfile: AnySportProfile, random: IRandomSource) {
+  /** Rivalidades (opcional): sin ellas, la importancia depende solo de la fase. */
+  protected _rivalries: RivalryRegistry | undefined;
+
+  constructor(info: I, config: C, sportProfile: AnySportProfile, random: IRandomSource, rivalries?: RivalryRegistry) {
     super(info, config);
+    this._rivalries = rivalries;
     if (!random) throw new Error(`BaseStage ${info.id}: random source is required`);
     this._sportProfile = sportProfile;
     this._random = random;

@@ -6,6 +6,8 @@ import { BaseStage } from "../../BaseStage";
 import { robinRoundSchedulingFunction } from "./RoundRobin";
 import { Turn } from "./Turn";
 import { FixtureParticipantRef, IFixtureSlot } from "../../Fixture";
+import type { RivalryRegistry } from "../../../Rivalry";
+import { leagueImportance, leagueStakes, matchImportance } from "../../../MatchImportance";
 
 // export interface ILeagueInfo extends IBaseStageInfo { }
 
@@ -18,8 +20,8 @@ export class League extends BaseStage<IElementInfo, ILeagueConfig> {
    * Quedan desconocidos los participants y por tanto no se crean los turns
    *        -> ESTOS SE CREAN EN LA ASIGNACION -> función assign()
    */
-  constructor(info: IElementInfo, config: ILeagueConfig, sportProfile: AnySportProfile, random: IRandomSource) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
-    super(info, config, sportProfile, random);
+  constructor(info: IElementInfo, config: ILeagueConfig, sportProfile: AnySportProfile, random: IRandomSource, rivalries?: RivalryRegistry) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
+    super(info, config, sportProfile, random, rivalries);
     this.config.turnHalfWeeks = config.turnHalfWeeks;
     this.config.turnHalfWeeksSchedule = config.turnHalfWeeksSchedule;
   }
@@ -116,9 +118,12 @@ export class League extends BaseStage<IElementInfo, ILeagueConfig> {
     for (let i = 0; i < teams.length; i += 2) {
 
       const matchId = `${this.info.id}-T${turnNumber}-M${total + i / 2 + 1}`;
-      const match = this._sportProfile.createMatch({
-        awayTeam: teams[i],
-        homeTeam: teams[i + 1],
+      const home = teams[i + 1], away = teams[i];
+      const match: AnyMatch = this._sportProfile.createMatch({
+        awayTeam: away,
+        homeTeam: home,
+        // Importancia al empezar: la fecha, lo que está en juego en la tabla y la rivalidad.
+        importance: () => this.importanceOf(home, away, turnNumber, match),
         hw: this.config.turnHalfWeeks[turnNumber - 1],
         season: this.info.season,
         id: matchId,
@@ -127,10 +132,24 @@ export class League extends BaseStage<IElementInfo, ILeagueConfig> {
         random: this._random.fork(matchId),
       })
 
+      match.onFinish((m) => this._rivalries?.recordMatch(m));
       out.push(match);
     }
 
     return out;
+  }
+
+  /**
+   * Importancia de un partido de liga al empezar: la fecha (avance del torneo), lo que está
+   * en juego en la tabla de ese momento (pelear el primer o el último puesto, con los
+   * partidos que quedan) y la rivalidad entre los clubes.
+   */
+  private importanceOf(home: AnyTeam, away: AnyTeam, turnNumber: number, match: AnyMatch): number {
+    const turns = this.config.turnHalfWeeks.length;
+    const progress = turns > 1 ? (turnNumber - 1) / (turns - 1) : 1;
+    const stakes = leagueStakes(this.getTable('finished'), home.id, away.id, turns - turnNumber + 1);
+    const rivalry = this._rivalries?.between(home, away, match.date) ?? 0;
+    return matchImportance(leagueImportance(progress, stakes), rivalry);
   }
 
   getTable(ttms: TypeTableMatchState): AnyTeamTableItem[] {

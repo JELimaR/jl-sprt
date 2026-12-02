@@ -27,7 +27,7 @@ export class StagePlayoff extends Stage<IElementInfo, IStagePlayoffConfig> {
       id: `${info.id}_SE`,
       season: this.info.season,
     }
-    this._playoff = new SingleElimination(SEInfo, this.config.bsConfig, sportProfile, this._random.fork(SEInfo.id));
+    this._playoff = new SingleElimination(SEInfo, this.config.bsConfig, sportProfile, this._random.fork(SEInfo.id), ctx.rivalries);
   }
 
   get playoff(): SingleElimination { return this._playoff }

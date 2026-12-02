@@ -10,13 +10,15 @@ import { A_Serie, type IRandomSource } from 'jl-sprt-core';
 import { TypeTableMatchState } from '../../../../JSportModule/';
 import { AnyMatch } from 'jl-sprt-core';
 import { FixtureParticipantRef, IFixtureSlot } from '../../Fixture';
+import type { RivalryRegistry } from '../../../Rivalry';
+import { knockoutImportance, matchImportance } from '../../../MatchImportance';
 
 export class SingleElimination extends BaseStage<IElementInfo, ISingleEliminationConfig> { // Single elimination
 
   private _rounds: Round[] = [];
 
-  constructor(info: IElementInfo, config: ISingleEliminationConfig, sportProfile: AnySportProfile, random: IRandomSource) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
-    super(info, config, sportProfile, random);
+  constructor(info: IElementInfo, config: ISingleEliminationConfig, sportProfile: AnySportProfile, random: IRandomSource, rivalries?: RivalryRegistry) { // FALTA VERIFICAR QUE CADA fechHalfWeeks sea mayor al fechHalfWeeksSchedule
+    super(info, config, sportProfile, random, rivalries);
   }
 
   constructorVerification(config: ISingleEliminationConfig): void {
@@ -88,17 +90,32 @@ export class SingleElimination extends BaseStage<IElementInfo, ISingleEliminatio
     const total: number = this.matches.length / ((this.config.opt == 'h&a') ? 2 : 1);
     for (let i = 0; i < teams.length; i += 2) {
       const serieId = `${this.info.id}-S${total + i / 2 + 1}`;
-      out.push(
-        this._sportProfile.createSerie({
-          teamOne: teams[i + 0],
-          teamTwo: teams[i + 1],
-          id: serieId,
-          random: this._random.fork(serieId),
-          season: this.info.season,
-          hws: this.config.roundHalfWeeks[this._rounds.length],
-          opt: this.config.opt,
-        })
-      )
+      const one = teams[i + 0], two = teams[i + 1];
+      // La final es la última ronda: la importancia crece hacia el final (MatchImportance.ts).
+      const roundsFromEnd = this.config.roundsNumber - (this._rounds.length + 1);
+      const twoLegs = this.config.opt === 'h&a';
+      const serie: A_Serie<any, any> = this._sportProfile.createSerie({
+        teamOne: one,
+        teamTwo: two,
+        id: serieId,
+        random: this._random.fork(serieId),
+        season: this.info.season,
+        hws: this.config.roundHalfWeeks[this._rounds.length],
+        opt: this.config.opt,
+        // Al empezar cada partido: la ronda (la ida pesa menos) y la rivalidad.
+        importance: () => {
+          const leg = !twoLegs ? 'single' : serie.matches[0].isFinished ? 'second' : 'first';
+          const current = serie.matches.find((m) => !m.isFinished) ?? serie.matches[0];
+          return matchImportance(knockoutImportance(roundsFromEnd, leg), this._rivalries?.between(one, two, current.date) ?? 0);
+        },
+      });
+      for (const m of serie.matches) {
+        m.onFinish((mm) => {
+          this._rivalries?.recordMatch(mm);
+          if (serie.isFinished) this._rivalries?.recordElimination(serie.winner, serie.loser, mm.date, knockoutImportance(roundsFromEnd));
+        });
+      }
+      out.push(serie);
     }
 
     return out;

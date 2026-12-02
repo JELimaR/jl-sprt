@@ -25,6 +25,7 @@ Documentación del sistema `jl-sprt` para modelado y simulación de torneos depo
   - Validaciones automáticas
 
 ### ⚽ Sistema de Competición
+- **[Importancia y rivalidades](IMPORTANCE_AND_RIVALRIES.md)** — Cuánto importa cada partido (fase, fecha, lo que está en juego) y las rivalidades entre clubes
 - **[Partidos y Equipos](MATCHES_AND_TEAMS.md)** — Sistema de partidos y equipos:
   - A_Match (Partido abstracto) y perfiles por deporte
   - Team (Equipo)
