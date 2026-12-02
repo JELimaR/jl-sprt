@@ -200,6 +200,7 @@ import { APIExample } from './examples/APIExample';
 import { baseStageExample } from './examples/baseStageExample';
 import { volleyBaseStageExample } from './examples/volleyBaseStageExample';
 import { americanFootballBaseStageExample } from './examples/americanFootballBaseStageExample';
+import { handballBaseStageExample } from './examples/handballBaseStageExample';
 import { fede_inst_Example } from './examples/fede_inst_Example';
 // import {graphExample} from './examples/graphExample';
 import { specialStageGroupExample } from './examples/specialStageGroupExample';
@@ -218,6 +219,7 @@ function runExamples() {
   baseStageExample();
   // volleyBaseStageExample();
   // americanFootballBaseStageExample();
+  // handballBaseStageExample();
   // stageExample01();
   // stageExample02();
   // stageLeagueExample();
