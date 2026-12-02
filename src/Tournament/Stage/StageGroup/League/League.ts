@@ -139,6 +139,14 @@ export class League extends BaseStage<IElementInfo, ILeagueConfig> {
     return out;
   }
 
+  /** Cortes de esta tabla (StakeCuts.ts), si se conocen; sin ellos, el primero y el último. */
+  private _stakeCuts: (() => number[]) | undefined;
+  setStakeCuts(provider: () => number[]): void { this._stakeCuts = provider }
+  private knownCuts(): number[] | undefined {
+    const cuts = this._stakeCuts?.();
+    return cuts && cuts.length ? cuts : undefined;
+  }
+
   /**
    * Importancia de un partido de liga al empezar: la fecha (avance del torneo), lo que está
    * en juego en la tabla de ese momento (pelear el primer o el último puesto, con los
@@ -147,7 +155,7 @@ export class League extends BaseStage<IElementInfo, ILeagueConfig> {
   private importanceOf(home: AnyTeam, away: AnyTeam, turnNumber: number, match: AnyMatch): number {
     const turns = this.config.turnHalfWeeks.length;
     const progress = turns > 1 ? (turnNumber - 1) / (turns - 1) : 1;
-    const stakes = leagueStakes(this.getTable('finished'), home.id, away.id, turns - turnNumber + 1);
+    const stakes = leagueStakes(this.getTable('finished'), home.id, away.id, turns - turnNumber + 1, this.knownCuts());
     const rivalry = this._rivalries?.between(home, away, match.date) ?? 0;
     return matchImportance(leagueImportance(progress, stakes), rivalry);
   }

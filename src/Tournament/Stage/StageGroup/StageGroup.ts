@@ -6,6 +6,7 @@ import { IElementInfo, ILeagueConfig, IRankItem, IStageGroupConfig, TypeDrawRule
 import { AnyTeam, AnyTeamTableItem, AnySportProfile } from "jl-sprt-core";
 import { SimulationContext } from "../../SimulationContext";
 import { IFixtureSlot } from "../Fixture";
+import { groupCuts, stageCuts } from "../../StakeCuts";
 
 /**
  * Debe encargarse de la creacion y de la asignacion de los equipos a cada basestage
@@ -26,6 +27,12 @@ export class StageGroup extends Stage<IElementInfo, IStageGroupConfig> {
       const GConfig: ILeagueConfig = { ...config.bsConfig };
       GConfig.participantsNumber = config.participantsPerGroup[i];
       const group = new League(GInfo, GConfig, sportProfile, this._random.fork(GInfo.id), ctx.rivalries)
+      // Lo que está en juego: los cortes de la etapa (clasificación, ascenso, descenso…),
+      // deducidos de quienes consumen sus rankings, traducidos a este grupo.
+      const groupsCount = config.participantsPerGroup.length, groupSize = config.participantsPerGroup[i];
+      let total = 0;
+      config.participantsPerGroup.forEach((p) => total += p);
+      group.setStakeCuts(() => groupCuts(stageCuts(config.idConfig, total, ctx.tournaments), groupsCount, groupSize));
       this._groups.push(group)
     }
 

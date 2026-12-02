@@ -10,8 +10,9 @@ import type { AnyTeamTableItem } from "jl-sprt-core";
  * 1 − (1 − fase)(1 − peso · rivalidad):
  *
  * - **la fase:** en una copa, la ronda (la final vale 1); en una liga, la fecha y lo que
- *   está en juego en la tabla (no es lo mismo que el primero y el segundo se crucen en la
- *   fecha 2 que en la 25);
+ *   está en juego en la tabla: el título, la clasificación, el ascenso o el descenso
+ *   (StakeCuts.ts). No es lo mismo que el primero y el segundo se crucen en la fecha 2 que
+ *   en la 25;
  * - **la rivalidad** entre los dos clubes (Rivalry.ts).
  */
 export const IMPORTANCE_PARAMS = {
@@ -28,8 +29,10 @@ export const IMPORTANCE_PARAMS = {
    */
   stakes: 0.85,
   stakesExponent: 1.5,
-  /** Peso de la pelea por evitar el último puesto respecto de la del primero. */
+  /** Sin cortes conocidos: peso de la pelea por evitar el último puesto respecto de la del primero. */
   bottomWeight: 0.7,
+  /** Con cortes conocidos: peso de un corte que no es el título (clasificación, ascenso, descenso). */
+  secondaryWeight: 0.8,
   /** Un duelo directo (los dos pelean lo mismo) suma esta fracción de la menor contienda. */
   directDuel: 0.5,
   /** Peso de la rivalidad en la importancia. */
@@ -54,9 +57,9 @@ export function knockoutImportance(roundsFromEnd: number, leg: 'single' | 'first
 }
 
 /**
- * Liga: cuánto pelea un equipo por una línea de la tabla (el primer o el último puesto),
- * 0–1: 1 si la diferencia con quien la ocupa (o con quien lo persigue) es nula; 0 si ya
- * no la puede alcanzar o perder con los partidos que quedan.
+ * Liga: cuánto pelea un equipo por un corte de la tabla, 0–1: 1 si la diferencia con
+ * quien está del otro lado del corte es nula; 0 si ya no la puede descontar (o perder)
+ * con los partidos que quedan.
  */
 function contention(gap: number, maxLeft: number, perWin: number): number {
   if (gap > maxLeft) return 0;
@@ -66,27 +69,36 @@ function contention(gap: number, maxLeft: number, perWin: number): number {
 /**
  * Liga: lo que está en juego en un partido según la tabla al empezar (`table` ordenada,
  * con los partidos ya terminados). `remaining` son los partidos que le quedan a cada
- * equipo, incluido este.
+ * equipo, incluido este. `cuts` son los cortes de la tabla (StakeCuts.ts: campeón,
+ * clasificación, ascenso, descenso); sin ellos, el primer y el último puesto. El corte del
+ * título (1) pesa 1; los demás, `secondaryWeight`.
  */
-export function leagueStakes(table: AnyTeamTableItem[], homeId: string, awayId: string, remaining: number): number {
-  if (table.length < 2 || remaining <= 0) return 0;
+export function leagueStakes(table: AnyTeamTableItem[], homeId: string, awayId: string, remaining: number, cuts?: number[]): number {
+  const n = table.length;
+  if (n < 2 || remaining <= 0) return 0;
   const played = table.filter((t) => t.P > 0);
   if (!played.length) return 0;
   // Puntos por victoria, inferidos de la tabla (el mejor promedio de puntos por partido).
   const perWin = Math.max(1, ...played.map((t) => t.ps / t.P));
   const maxLeft = perWin * remaining;
-  const first = table[0], second = table[1], last = table[table.length - 1], beforeLast = table[table.length - 2];
-  const teamStake = (id: string) => {
-    const t = table.find((x) => x.team.id === id);
-    if (!t) return { top: 0, bottom: 0 };
-    const top = t === first ? contention(first.ps - second.ps, maxLeft, perWin) : contention(first.ps - t.ps, maxLeft, perWin);
-    const bottom = t === last ? contention(beforeLast.ps - last.ps, maxLeft, perWin) : contention(t.ps - last.ps, maxLeft, perWin);
-    return { top, bottom: P.bottomWeight * bottom };
+  const lines = (cuts ?? [1, n - 1]).filter((b) => b >= 1 && b < n);
+  const weight = (b: number) => (b === 1 ? 1 : cuts ? P.secondaryWeight : P.bottomWeight);
+  // Contienda de un equipo en cada corte: si está arriba, cuánto le pueden descontar quien
+  // está justo abajo; si está abajo, cuánto le falta para quien está justo arriba.
+  const stakeAt = (id: string, b: number) => {
+    const pos = table.findIndex((x) => x.team.id === id);
+    if (pos < 0) return 0;
+    const above = table[b - 1], below = table[b];
+    const gap = pos < b ? table[pos].ps - below.ps : above.ps - table[pos].ps;
+    return weight(b) * contention(gap, maxLeft, perWin);
   };
-  const h = teamStake(homeId), a = teamStake(awayId);
-  const top = Math.max(h.top, a.top) + P.directDuel * Math.min(h.top, a.top);
-  const bottom = Math.max(h.bottom, a.bottom) + P.directDuel * Math.min(h.bottom, a.bottom);
-  return clamp01(Math.max(top, bottom));
+  let best = 0;
+  for (const b of lines) {
+    const h = stakeAt(homeId, b), a = stakeAt(awayId, b);
+    // Un duelo directo (los dos pelean el mismo corte) suma.
+    best = Math.max(best, Math.max(h, a) + P.directDuel * Math.min(h, a));
+  }
+  return clamp01(best);
 }
 
 /**

@@ -89,3 +89,45 @@ describe("rivalidades", () => {
     expect(list[0].rivalry).toBeGreaterThan(0);
   });
 });
+
+import { cutsOfRanges, groupCuts } from "../StakeCuts";
+
+describe("lo que está en juego: cortes de la tabla", () => {
+  it("cada rango que otros toman marca sus bordes como cortes", () => {
+    // 20 equipos: campeón, 4 a una copa, 3 descienden.
+    expect(cutsOfRanges([{ minRankPos: 1, maxRankPos: 1 }, { minRankPos: 1, maxRankPos: 4 }, { minRankPos: 18, maxRankPos: 20 }], 20)).toEqual([1, 4, 17]);
+  });
+
+  it("en una etapa de grupos, los cortes se traducen a la posición del grupo", () => {
+    // 4 grupos de 4; pasan 8 (los dos primeros de cada grupo).
+    expect(groupCuts([8], 4, 4)).toEqual([2]);
+    // Pasan 12: los tres primeros… y con 10, los 2 mejores terceros: el tercero pelea.
+    expect(groupCuts([10], 4, 4)).toEqual([3]);
+  });
+
+  it("pelear por clasificar o no descender también está en juego", () => {
+    // 6 equipos, fecha avanzada: C y D pelean el corte 2 (clasificación); el título ya es de A.
+    const table = [row('A', 40, 12), row('B', 25, 12), row('C', 24, 12), row('D', 12, 12), row('E', 11, 12), row('F', 2, 12)];
+    expect(leagueStakes(table, 'B', 'C', 2, [1])).toBe(0);
+    expect(leagueStakes(table, 'B', 'C', 2, [1, 2])).toBeGreaterThan(0.5);
+    // D y E pelean no descender (corte 4: descienden 5.º y 6.º).
+    expect(leagueStakes(table, 'D', 'E', 2, [1, 2, 4])).toBeGreaterThan(0.5);
+  });
+});
+
+import { TournamentConfigStore } from "../TournamentConfigStore";
+import { createStandardGSGDataFromNParticipants } from "../../JSportModule/GeneralStageGraph/createStandardGSGDataFromNParticipants";
+import { stageCuts } from "../StakeCuts";
+
+describe("cortes deducidos de un torneo registrado", () => {
+  it("una división con ascensos y descensos: el título, el ascenso y el descenso", () => {
+    const store = new TournamentConfigStore();
+    const data = createStandardGSGDataFromNParticipants(8);
+    data.gsgData.initialCreator.tournamentId = 'DIV2';
+    // Como lo arma el sistema de ligas: campeón, ascienden 2, descienden 2.
+    data.qualyRules = [{ minRankPos: 1, maxRankPos: 1 }, { minRankPos: 1, maxRankPos: 2 }, { minRankPos: 7, maxRankPos: 8 }];
+    const config = store.set(data, 2000);
+    const stage = config.phases[0].stages[0];
+    expect(stageCuts(stage.idConfig, 8, store)).toEqual([1, 2, 6]);
+  });
+});

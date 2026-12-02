@@ -31,14 +31,37 @@ el resto 0.5. En una ida y vuelta, la ida pesa el 80 % de la vuelta.
 
 - **Una base que crece con el avance del torneo:** de 0.1 en la primera fecha a 0.3 en la
   última.
-- **Lo que está en juego.** Cuánto pelea cada equipo por el primer puesto o por no ser
-  último, según la diferencia de puntos y los puntos que quedan. Los puntos por victoria se
-  infieren de la tabla. Si los dos pelean lo mismo (un duelo directo), suma más. La pelea
-  por no ser último pesa el 70 % de la del primero.
+- **Lo que está en juego:** cuánto pelea cada equipo por cada **corte** de la tabla (ver
+  abajo), según la diferencia de puntos con quien está del otro lado y los puntos que
+  quedan. Los puntos por victoria se infieren de la tabla. Si los dos pelean el mismo corte
+  (un duelo directo), suma más. El título pesa 1; los otros cortes (clasificación, ascenso,
+  descenso), 0.8.
 - **Lo que está en juego pesa** \(0.85\cdot\text{avance}^{1.5}\): casi nada en las primeras
   fechas y mucho en las últimas. El primero contra el segundo en la fecha 2 vale ~0.15; en
   la fecha 25 de 28, con los dos a un punto, más de 0.75. Un partido de fin de temporada
   sin nada en juego, ~0.3.
+
+## Cortes de la tabla: qué está en juego
+
+Un corte es una posición donde cambia el destino: el campeón, los que pasan a la fase
+siguiente o a otro torneo, los que ascienden o descienden. No hace falta saber qué
+significa cada corte (si estar arriba es bueno o malo), solo dónde está. Se deducen de
+quienes **consumen** los rankings (`src/Tournament/StakeCuts.ts`):
+
+- **Las etapas que toman posiciones** del ranking de esta etapa (`rs_<etapa>`) o del final
+  del torneo (`tr_<torneo>`), en cualquier torneo registrado (`qualifyConditions`).
+- **Las reglas del ranking final del torneo** (`qualyRules`, que el almacén de
+  configuraciones ahora guarda). El sistema de ligas les agrega el campeón, los ascensos y
+  los descensos. Todo torneo tiene, además, un campeón.
+
+Las posiciones del ranking final se traducen a la etapa con la lista de procedencia de la
+última fase. En una etapa de grupos, la tabla de la etapa ordena primero por posición
+dentro del grupo, así que el corte \(b\) de la etapa es el corte \(\lceil b/\text{grupos}\rceil\)
+del grupo. Si \(b\) no es múltiplo (pasan "los mejores terceros"), los de esa posición
+también tienen algo en juego.
+
+Ejemplo: una división de 8 con campeón, dos ascensos y dos descensos tiene los cortes 1, 2
+y 6. Sin información (una liga suelta, sin contexto), se usan el primer y el último puesto.
 
 ## Rivalidades
 
@@ -70,6 +93,6 @@ juntos, y se enfrían los que se separan?
 ## Pendiente
 
 - Bases geográficas automáticas (misma ciudad o región) cuando el mundo tenga ubicación.
-- Usar las posiciones de clasificación, ascenso y descenso del sistema de ligas en lugar de
-  solo el primer y el último puesto.
+- Cortes que dependen de otros resultados (por ejemplo, un cupo que pasa al siguiente si
+  el clasificado ya entró por la copa): hoy cada corte es fijo.
 - La importancia de partidos fuera de liga y copa (amistosos: 0).

@@ -53,6 +53,8 @@ export class TournamentConfigStore {
    * entre sesiones (DB) es responsabilidad de una capa externa.
    */
   private _history: Map<string, ITournamentConfigVersion[]> = new Map<string, ITournamentConfigVersion[]>();
+  /** Reglas del ranking final de cada torneo (rangos de posiciones con destino propio). */
+  private _finalRules: Map<string, { minRankPos: number, maxRankPos: number }[]> = new Map();
 
   /**
    * Índices derivados, cacheados. Se invalidan (se ponen en null) ante cualquier
@@ -82,6 +84,9 @@ export class TournamentConfigStore {
   set(creator: ITournamentFromGSGData, season: number): ITournamentConfig {
     const config = tournamentFromGSG(creator); // (1) verificación individual completa
     this.register(config, season);             // (2) registro + historial
+    // Reglas del ranking final (campeón, ascensos, descensos, clasificaciones): las usa la
+    // importancia de los partidos para saber qué posiciones están en juego.
+    this._finalRules.set(config.idConfig, creator.qualyRules.map((r) => ({ ...r })));
     verifyCoupledTournaments(this.all());      // (3) verificación cross-tournament
     return config;
   }
@@ -97,6 +102,11 @@ export class TournamentConfigStore {
     hist.push({ season, config });
     this._history.set(config.idConfig, hist);
     this._stageIndex = null; // invalida el índice derivado
+  }
+
+  /** Reglas del ranking final de un torneo (vacío si no se registró). */
+  getFinalRules(tournamentId: string): { minRankPos: number, maxRankPos: number }[] {
+    return this._finalRules.get(tournamentId) ?? [];
   }
 
   /**
