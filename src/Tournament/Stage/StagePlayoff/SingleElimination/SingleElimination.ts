@@ -84,6 +84,14 @@ export class SingleElimination extends BaseStage<IElementInfo, ISingleEliminatio
     this._rounds.push(round);
   }
 
+  /**
+   * Peso de lo que decide esta etapa (StakeCuts.playoffStakeWeight): 1 si define al
+   * campeón; menos si es, por ejemplo, el partido por el tercer puesto. Sin contexto, 1.
+   */
+  private _stakeWeight: (() => number) | undefined;
+  setStakeWeight(provider: () => number): void { this._stakeWeight = provider }
+  private stakeWeight(): number { return this._stakeWeight?.() ?? 1 }
+
   createRoundSeries(teams: AnyTeam[]): A_Serie<any, any>[] {
     let out: A_Serie<any, any>[] = [];
 
@@ -106,13 +114,13 @@ export class SingleElimination extends BaseStage<IElementInfo, ISingleEliminatio
         importance: () => {
           const leg = !twoLegs ? 'single' : serie.matches[0].isFinished ? 'second' : 'first';
           const current = serie.matches.find((m) => !m.isFinished) ?? serie.matches[0];
-          return matchImportance(knockoutImportance(roundsFromEnd, leg), this._rivalries?.between(one, two, current.date) ?? 0);
+          return matchImportance(knockoutImportance(roundsFromEnd, leg) * this.stakeWeight(), this._rivalries?.between(one, two, current.date) ?? 0);
         },
       });
       for (const m of serie.matches) {
         m.onFinish((mm) => {
           this._rivalries?.recordMatch(mm);
-          if (serie.isFinished) this._rivalries?.recordElimination(serie.winner, serie.loser, mm.date, knockoutImportance(roundsFromEnd));
+          if (serie.isFinished) this._rivalries?.recordElimination(serie.winner, serie.loser, mm.date, knockoutImportance(roundsFromEnd) * this.stakeWeight());
         });
       }
       out.push(serie);

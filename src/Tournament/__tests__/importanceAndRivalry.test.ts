@@ -131,3 +131,32 @@ describe("cortes deducidos de un torneo registrado", () => {
     expect(stageCuts(stage.idConfig, 8, store)).toEqual([1, 2, 6]);
   });
 });
+
+import { playoffStakeWeight } from "../StakeCuts";
+
+describe("fase final con dos etapas: la final y el tercer puesto", () => {
+  it("la final define al campeón (1); el tercer puesto, solo posiciones (0.5), salvo que el 3.º clasifique a algo", () => {
+    const make = (qualyRules: { minRankPos: number, maxRankPos: number }[]) => {
+      const store = new TournamentConfigStore();
+      const config = store.set({
+        name: 'F4',
+        gsgData: {
+          initialCreator: { tournamentId: 'F4', qualyrankList: Array.from({ length: 4 }, (_, i) => ({ origin: 'fr_SRC', pos: i + 1 })), rankGroupNumbers: [1, 1, 1, 1] },
+          phaseArr: [
+            { id: 1, stages: [{ count: 4, stage: { type: 'playoff', value: 1, opt: 'neutral' } }] },
+            // `count` son rank groups: los ganadores de las semis van a la final; los perdedores, al tercer puesto.
+            { id: 2, stages: [{ count: 1, stage: { type: 'playoff', value: 1, opt: 'neutral' } }, { count: 1, stage: { type: 'playoff', value: 1, opt: 'neutral' } }] },
+          ],
+        },
+        matchList: [10, 20, 20],
+        schedList: [8, 18, 18],
+        qualyRules,
+      } as any, 2000);
+      const [final, third] = config.phases[1].stages;
+      return { final: playoffStakeWeight(final.idConfig, 2, store), third: playoffStakeWeight(third.idConfig, 2, store) };
+    };
+    expect(make([])).toEqual({ final: 1, third: 0.5 });
+    // Si el 3.º clasifica a otro torneo, el partido por el tercer puesto decide un corte.
+    expect(make([{ minRankPos: 1, maxRankPos: 3 }])).toEqual({ final: 1, third: 0.8 });
+  });
+});

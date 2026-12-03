@@ -24,8 +24,17 @@ y las rivalidades de ese momento, no las del sorteo. Llega a los motores en
 Se combina con la rivalidad como probabilidades independientes:
 \(1-(1-\text{fase})(1-0.5\cdot\text{rivalidad})\).
 
-**Copa:** por rondas desde el final. La final vale 1, la semifinal 0.8, los cuartos 0.65 y
-el resto 0.5. En una ida y vuelta, la ida pesa el 80 % de la vuelta.
+**Copa:** por rondas desde el final de la etapa. La final vale 1, la semifinal 0.8, los
+cuartos 0.65 y el resto 0.5. En una ida y vuelta, la ida pesa el 80 % de la vuelta.
+
+Eso se multiplica por **lo que decide la etapa** (`playoffStakeWeight`), porque una fase
+final puede tener varias etapas: la final y el partido por el tercer puesto.
+
+| La etapa define | Peso | Ejemplo |
+|---|---|---|
+| Al campeón del torneo | 1 | La final |
+| Un corte (algo cambia entre el 1.º y el 2.º de la etapa) | 0.8 | Tercer puesto, si el tercero clasifica a otro torneo |
+| Solo posiciones | 0.5 | Tercer puesto sin consecuencias |
 
 **Liga:** depende de la **fecha** y de **lo que está en juego**:
 

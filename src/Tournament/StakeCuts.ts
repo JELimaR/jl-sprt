@@ -81,3 +81,19 @@ export function groupCuts(stageCutsList: number[], groups: number, groupSize: nu
   }
   return [...cuts].sort((a, b) => a - b);
 }
+
+/**
+ * Peso de lo que decide una etapa de eliminación (su ronda final separa la posición 1 de
+ * la 2 de la etapa): 1 si define al campeón del torneo; `secondary` si separa un corte (el
+ * tercero clasifica a otro torneo, por ejemplo); `honor` si solo ordena posiciones sin
+ * consecuencias (el partido por el tercer puesto). Así una fase final con dos etapas (la
+ * final y el tercer puesto) no las trata igual.
+ */
+export function playoffStakeWeight(stageId: string, n: number, store: TournamentConfigStore, secondary = 0.8, honor = 0.5): number {
+  const tournament = store.getStageIndex().get(stageId);
+  if (!tournament || !tournament.phases.length) return 1;
+  const last = tournament.phases[tournament.phases.length - 1];
+  const first = last.rankItemList[0];
+  if (first && first.origin === `rs_${stageId}` && first.pos === 1) return 1;
+  return stageCuts(stageId, n, store).includes(1) ? secondary : honor;
+}

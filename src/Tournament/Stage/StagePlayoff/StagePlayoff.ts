@@ -9,6 +9,7 @@ import { AnyTeamTableItem } from "jl-sprt-core";
 import { AnySportProfile } from "jl-sprt-core";
 import { SimulationContext } from "../../SimulationContext";
 import { IFixtureSlot } from "../Fixture";
+import { playoffStakeWeight } from "../../StakeCuts";
 
 
 /**
@@ -28,6 +29,8 @@ export class StagePlayoff extends Stage<IElementInfo, IStagePlayoffConfig> {
       season: this.info.season,
     }
     this._playoff = new SingleElimination(SEInfo, this.config.bsConfig, sportProfile, this._random.fork(SEInfo.id), ctx.rivalries);
+    // Lo que decide esta etapa: el título, otro corte o solo posiciones (tercer puesto).
+    this._playoff.setStakeWeight(() => playoffStakeWeight(config.idConfig, config.bsConfig.participantsNumber, ctx.tournaments));
   }
 
   get playoff(): SingleElimination { return this._playoff }
