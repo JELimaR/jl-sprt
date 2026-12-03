@@ -13,8 +13,9 @@
 | G1 | Las **instituciones** las gestiona la simulación. Más adelante una persona podrá tomar una desde la app: toda decisión pasa por un decisor con entrada y salida fijas. |
 | G2 | Deciden **personas**, no la institución en abstracto. |
 | G3 | Esas personas deciden como el cuerpo técnico: con lo que **estiman**, con **sesgos** (intentan ser objetivas y lo son más o menos) y con su **personalidad** (el terco que no sale de su libreto existe también en una dirigencia). |
-| G4 | La **economía está desde el principio**. Pero se simula una **historia**: cada deporte evoluciona, y la economía, el conocimiento y los medios de 1940 no son los de hoy (no existía el análisis detallado). El modelo tiene **época**. |
-| G5 | El código de la gestión vive en **jl-sprt**. Lo que depende del deporte (valorar a un jugador para un puesto, el plantel tipo) lo aporta cada perfil de jl-sprt-match. |
+| G4 | La **economía está desde el principio**. Pero se simula una **historia**: cada deporte evoluciona, y la economía, el conocimiento y los medios de los comienzos no son los de un deporte maduro. El modelo tiene **época**. |
+| G5 | La gestión es **independiente del deporte** y su código vive en **jl-sprt**. Lo que depende del deporte (valorar a un jugador para un puesto, el plantel tipo, qué prácticas tiene) lo aporta cada perfil de jl-sprt-match como datos. |
+| G7 | El mundo es **ficticio** (worldbuilding): no sigue la historia real ni un guion. La historia de cada deporte **emerge** de la simulación; la real sirve solo como referencia de órdenes de magnitud. |
 | G6 | Se **calibra con tendencias** reales (edades, cantera, rotación, permanencia de los entrenadores), **sin reglas estrictas**: un plantel de 23 años puede ganarle a uno de edad óptima y experimentado. Cada deporte tiene sus propias referencias. |
 
 ---
@@ -35,35 +36,48 @@ evolución de los jugadores, lesiones). No cambia nada del partido.
 
 ## 3. Época
 
-Cada deporte tiene una **frontera** que avanza con los años: lo que existe y se sabe en ese
-momento. Cada institución **adopta** lo que está disponible según sus personas y sus
-recursos.
+La época no es un año del calendario real: es el **estado de desarrollo de cada deporte**
+en el mundo. Cada deporte tiene el suyo y avanza a su ritmo; en el mismo año uno puede
+estar maduro y otro recién nacido.
 
-**Frontera (exógena, por deporte y año):** una lista de prácticas con el año en que
-aparecen y cómo se difunden:
+**Estado del deporte (por deporte, en la federación o el mundo):**
+- **Popularidad:** cuánta gente lo sigue y lo juega. Mueve la masa social, el dinero y la
+  cantidad de chicos que llegan a las escuelas.
+- **Prácticas disponibles:** lo que se conoce y existe. La lista es genérica y cada
+  perfil de deporte dice cuáles tiene y cuánto pesan:
 
-| Práctica (ejemplos) | Qué habilita en el modelo |
+| Práctica (genérica) | Qué habilita en el modelo |
 |---|---|
 | Profesionalismo | Salarios y pases con precio; antes, jugadores amateurs (sin salario, arraigo a la institución) |
-| Preparación física científica | El rol de preparador físico y la gestión de cargas (core: `physicalCoachingSkill`, `injuryManagementSkill`) |
+| Preparación física | El rol de preparador físico y la gestión de cargas (core: `physicalCoachingSkill`, `injuryManagementSkill`) |
 | Medicina deportiva | Duración y recaída de las lesiones, readaptación |
-| Análisis del rival (video, datos) | El rol de analista y el estudio del rival (`scoutingQuality`) |
-| Red de captación | Ver jugadores de otras instituciones y de otras regiones (el mercado) |
-| Mercado internacional | Pases entre federaciones |
+| Análisis del rival | El rol de analista y el estudio del rival (`scoutingQuality`) |
+| Captación | Ver jugadores de otras instituciones y de otras regiones (el mercado) |
+| Mercado entre federaciones | Pases entre federaciones |
 
-Antes de su año, la práctica no existe: nadie la tiene. Después, se difunde: las primeras
-instituciones la adoptan antes.
+**Cómo avanza (endógeno, sin guion):** una práctica **aparece** en alguna institución
+(por una persona innovadora y con recursos, con una probabilidad que crece con la
+popularidad y el dinero del deporte) y se **difunde**: las demás la ven funcionar y la
+adoptan según la apertura de quienes las dirigen y su plata. Una dirigencia conservadora
+con plata llega tarde; una innovadora sin plata, también. Un mundo puede arrancar con
+prácticas ya disponibles si el escenario lo dice.
 
-**Adopción (endógena, por institución):** la decide una persona (§4) según su apertura a
-lo nuevo y si hay recursos para pagarla. Una dirigencia conservadora con plata llega
-tarde; una innovadora sin plata, también.
+**El estándar de formación cambia con la época.** Con mejores prácticas y más
+popularidad, los chicos empiezan antes, entrenan más horas y mejor, y hay más de dónde
+elegir. Eso pesa en dos lugares:
+- **La cantera simulada:** sale sola del modelo (las escuelas entrenan con lo que la
+  institución tiene).
+- **Los generados:** los planteles iniciales, los chicos que entran a las escuelas y los
+  jugadores del mercado generado usan `formationHistory` con horas de partido y de
+  entrenamiento fijas por deporte. Tienen que tomarlas de la época del deporte, si no un
+  jugador generado en los comienzos tendría la formación de uno moderno. Es poco
+  trabajo: las horas pasan a ser una función del estado del deporte.
 
-**Las reglas del juego** (cambios, tarjetas, duración, puntos por victoria) también
-cambian con la época, pero son de la competencia, no de la gestión: quedan fuera de este
-modelo.
+Como las capacidades son absolutas (0–100), los niveles medios suben con los años. Eso
+es parte de la historia que se cuenta, no un error a corregir.
 
-Los años de la frontera de cada deporte salen de su historia y se documentan con fuentes,
-como las referencias de los partidos. Se arranca con el fútbol.
+**Las reglas del juego** también cambian con la época, pero son de la competencia, no de
+la gestión: quedan fuera de este modelo.
 
 ---
 
@@ -154,7 +168,7 @@ Desde el principio, escalada por la época:
 
 El riesgo conocido es el equilibrio (que no quiebren todas ni una acumule sin límite y
 concentre a los mejores). Se calibra con tendencias: la concentración de los títulos en
-las ligas reales de cada época.
+las ligas reales, como orden de magnitud.
 
 ---
 
@@ -174,10 +188,11 @@ Sin reglas estrictas: las tendencias son rangos, no límites.
 
 ## 9. Preguntas abiertas
 
-1. **Frontera del fútbol:** los años y la difusión de cada práctica (se proponen con
-   fuentes en la etapa 1).
-2. **Inicio de la historia:** ¿desde qué año se simula cada deporte, y con qué estado
-   inicial (instituciones nuevas o ya formadas)?
+1. **Ritmo de la época:** con qué probabilidad aparece y a qué velocidad se difunde cada
+   práctica, y cómo crece la popularidad. Se calibra para que un deporte tarde décadas,
+   no años, en madurar.
+2. **Estado inicial:** en qué época arranca cada deporte del escenario y si las
+   instituciones son nuevas o ya formadas.
 3. **Registro de personas:** mover jugadores y staff al mundo afecta a core (el plantel
    tiene a sus jugadores) y a la API. Diseñarlo antes del mercado.
 4. **Qué ve la app:** qué de todo esto se muestra (decisiones, personas, economía) y desde

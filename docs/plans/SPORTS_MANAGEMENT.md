@@ -56,8 +56,9 @@ El detalle está en `docs/GESTION.md` §1.
 | G1 | Las **instituciones** las gestiona la simulación primero. Toda decisión pasa por un decisor con entrada y salida fijas, para que después una persona pueda tomar una institución desde la app |
 | G2 | Deciden **personas** (presidente, director deportivo, entrenador), no la institución en abstracto |
 | G3 | Deciden con lo que **estiman**, con **sesgos** y con **personalidad** (compromiso con su libreto, paciencia, aversión al riesgo, apertura a lo nuevo), como el cuerpo técnico |
-| G4 | **Economía desde el principio**, y el modelo tiene **época**: se simula una historia en la que cada deporte evoluciona (profesionalismo, preparación física, medicina, análisis, captación). En 1940 no existía el análisis detallado |
-| G5 | El código vive en **jl-sprt**; lo que depende del deporte lo aporta cada perfil de match |
+| G4 | **Economía desde el principio**, y el modelo tiene **época**: se simula una historia en la que cada deporte evoluciona (profesionalismo, preparación física, medicina, análisis, captación); el estándar de formación, y con él los generados, cambia con ella |
+| G5 | La gestión es **independiente del deporte** y vive en **jl-sprt**; lo que depende del deporte lo aporta cada perfil de match como datos |
+| G7 | El mundo es **ficticio**: la historia de cada deporte emerge de la simulación, no sigue la real |
 | G6 | Se valida con **tendencias** reales por deporte, sin reglas estrictas: un plantel joven puede ganarle a uno experimentado |
 
 ---
@@ -70,12 +71,13 @@ El detalle está en `docs/GESTION.md` §1.
 **Etapa 0 — Diseño. Hecha.** Decisiones G1–G6 y el modelo en `docs/GESTION.md`: las tres
 capas, la época (frontera por deporte y adopción por institución), las personas que
 deciden, la información, las decisiones de cada momento, la economía y la validación.
-Quedan preguntas abiertas en su §9 (frontera del fútbol, año de inicio, registro de
+Quedan preguntas abiertas en su §9 (ritmo de la época, estado inicial, registro de
 personas, qué ve la app).
 
 **Etapa 1 — Personas que deciden, época y planteles de la institución.**
-- **Época:** la frontera del fútbol (prácticas con año de aparición y difusión, con
-  fuentes) y la adopción por institución.
+- **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
+  difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
+  Las horas de formación de los generados pasan a depender de la época.
 - **Personas:** presidente y director deportivo con capacidades, juicio y personalidad
   (G2, G3), generados como los entrenadores; su paso por la institución queda en la
   historia.
