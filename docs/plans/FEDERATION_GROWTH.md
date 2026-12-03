@@ -47,10 +47,21 @@ finales), páginas de equipo e institución.
 1. **El guion de crecimiento**: nada aplica "en el año 2 se suman 5 instituciones" ni "en
    el año 4 el sistema pasa a transición". Hoy `closeSeason` cierra y abre en un solo paso,
    sin un momento para cambiar el mundo entre temporadas.
-2. **La transición, sin probar**: `updateRankingsPerCategory` coloca a los que ascienden en
-   `pos − p` y a los que descienden en `pos + r`. Con la Primera sin descensos (r = 0) y la
-   Segunda temporal con p = 2, los dos que ascienden pisarían los puestos 7 y 8 de la
-   Primera. Hay que probar el caso 3 completo antes de construir encima.
+2. **La transición** (verificado con una prueba, `dummy`, 18 equipos):
+   - Una Primera de 8 con `r = 0` y una Segunda temporal de 10 con `p = 2` no se puede
+     construir: `LeagueSystem` arma la regla de descenso `{min: 9, max: 8}` y falla. La
+     validación la rechaza antes de jugar.
+   - El camino de la librería es `LeagueSystem.getLeagueSystemTransitionCondition(prev,
+     next)` (lo usa `fede_inst_Example`): de 8 a 10 + 8 da una transición de una sola
+     división de 8 sin descensos, y los 2 lugares nuevos de la Primera se llenan por el
+     orden del ranking de la federación, no con una Segunda temporal. El caso de uso de la
+     app pide otra cosa: hay que decidir cuál vale.
+   - Una transición que la validación acepta con ascensos y descensos distintos entre
+     divisiones (Primera `r = 1`, Segunda `p = 2`) se juega, pero `closeSeason` falla en
+     `setTeamInRanking` ("Hay elementos que se repiten"): `updateRankingsPerCategory`
+     ubica a los que suben en `pos − p` y a los que bajan en `pos + r`, y eso solo cierra
+     si `p` de cada división es igual a `r` de la de arriba. El ranking no se corrompe
+     (la validación lo frena), pero la temporada no se puede cerrar.
 3. **Historia por temporada más allá del ranking**: tablas finales de cada división,
    campeones, ascensos y descensos y el sistema de ligas vigente (SPORT_WORLD, punto abierto
    5).
