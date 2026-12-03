@@ -53,7 +53,7 @@ function leagueInput(
   overrides: Partial<ICreateSimpleLeagueInput> = {},
 ): ICreateSimpleLeagueInput {
   return {
-    sport: "football",
+    sport: "dummy",
     opt: "h&a",
     teams: Array.from({ length: n }, (_, i) => ({ id: `T${i}`, name: `Team ${i}` })),
     ...overrides,
@@ -274,7 +274,7 @@ describe("ElementController - deportes (profiles)", () => {
     expect(typeof m.tournamentId).toBe("string");
     expect(m.tournamentName.length).toBeGreaterThan(0);
     expect(["home", "away", "draw"]).toContain(m.winner);
-  });
+  }, 60000); // fútbol real (motor por posesiones): ≈ 0.5 s por partido
 
   it("vóley: cada partido terminado tiene desglose de sets y un ganador", () => {
     const api = elements();
@@ -359,7 +359,7 @@ describe("ElementController - vistas de equipo (team)", () => {
     expect(team!.teamId).toBe(anyMatch.homeTeamId);
     expect(team!.name).toBe(anyMatch.homeName);
     expect(team!.category).toBe("S");
-    expect(team!.sport).toBe("football");
+    expect(team!.sport).toBe("dummy");
     expect(typeof team!.institutionId).toBe("string");
     expect(team!.institutionName.length).toBeGreaterThan(0);
 
@@ -429,7 +429,7 @@ describe("ElementController - vistas de equipo (team)", () => {
 /** Input de copa de N equipos con nombres legibles (la copa exige 64). */
 function cupInput(n = 64, overrides: Partial<ICreateCupInput> = {}): ICreateCupInput {
   return {
-    sport: "football",
+    sport: "dummy",
     teams: Array.from({ length: n }, (_, i) => ({ id: `C${i}`, name: `Club ${i}` })),
     ...overrides,
   };

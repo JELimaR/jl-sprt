@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { JCalendar, JDateTime } from "jl-calendar";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile, ProfilesFactory, initialTeam } from "jl-sprt-match";
+import { DummyProfile, ProfilesFactory, initialTeam } from "jl-sprt-match";
 import { SimulationContext } from "../SimulationContext";
 import { Tournament } from "../Tournament";
 import { teamsAssign } from "../teamsAssign";
@@ -27,12 +27,12 @@ const SEASON = 2000;
 
 /** Team creado via ProfilesFactory para el test. */
 function fakeTeam(id: string): AnyTeam {
-  const profile = ProfilesFactory.getProfile('football');
+  const profile = ProfilesFactory.getProfile('dummy');
   return profile.createTeam({
     id,
     category: 'S',
     owner: { id, name: id },
-    ...initialTeam('football', () => 0.5),
+    ...initialTeam('dummy', () => 0.5),
   });
 }
 
@@ -108,14 +108,14 @@ describe("Tournament - create / graph", () => {
   it("create arma las phases desde la config", () => {
     const ctx = newCtx();
     ctx.store.set('fr_SRC', blockedRanking('fr_SRC', 8));
-    const t = Tournament.create({ id: 'LIG', season: SEASON }, ligaConfig(), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'LIG', season: SEASON }, ligaConfig(), ctx, new DummyProfile());
     expect(t.phases.length).toBe(1);
   });
 
   it("qualyGenericRankItemList coincide con el qualyRankList del GSG (8 items de fr_SRC)", () => {
     const ctx = newCtx();
     ctx.store.set('fr_SRC', blockedRanking('fr_SRC', 8));
-    const t = Tournament.create({ id: 'LIG', season: SEASON }, ligaConfig(), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'LIG', season: SEASON }, ligaConfig(), ctx, new DummyProfile());
     const list = t.qualyGenericRankItemList;
     expect(list.length).toBe(8);
     expect(list.every((i) => i.origin === 'fr_SRC')).toBe(true);
@@ -130,7 +130,7 @@ describe("Tournament - getRelativeRank", () => {
   it("liga simple: ranking final con context tr_ y metadata de tournament", () => {
     const ctx = newCtx();
     ctx.store.set('fr_SRC', blockedRanking('fr_SRC', 8));
-    const t = Tournament.create({ id: 'LIG', season: SEASON }, ligaConfig(), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'LIG', season: SEASON }, ligaConfig(), ctx, new DummyProfile());
     teamsAssign(t, ctx);
     advanceCalendar(ctx.calendar);
 
@@ -146,7 +146,7 @@ describe("Tournament - getRelativeRank", () => {
   it("multi-fase: la última fase concatena varios rank groups y las pos NO se repiten (fix)", () => {
     const ctx = newCtx();
     ctx.store.set('fr_SRC', blockedRanking('fr_SRC', 4));
-    const t = Tournament.create({ id: 'T5', season: SEASON }, multiPhaseConfig(), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'T5', season: SEASON }, multiPhaseConfig(), ctx, new DummyProfile());
     teamsAssign(t, ctx);
     advanceCalendar(ctx.calendar);
 
@@ -168,7 +168,7 @@ describe("Tournament - getRelativeRank", () => {
     const run = () => {
       const ctx = newCtx();
       ctx.store.set('fr_SRC', blockedRanking('fr_SRC', 4));
-      const t = Tournament.create({ id: 'T5', season: SEASON }, multiPhaseConfig(), ctx, new FootballProfile());
+      const t = Tournament.create({ id: 'T5', season: SEASON }, multiPhaseConfig(), ctx, new DummyProfile());
       teamsAssign(t, ctx);
       advanceCalendar(ctx.calendar);
       return t.getRelativeRank().getRankTable().map((r) => `${r.pos}:${r.team.id}`);

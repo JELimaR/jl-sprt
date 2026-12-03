@@ -46,8 +46,8 @@ function towns(): ITownData[] {
 }
 function institutions(): IInstitutionData[] {
   return [
-    { i: 'I1', ab: 'I1', sn: 'Inst 1', n: 'Institution 1', hq: '1', fd: 100, sp: 'football' },
-    { i: 'I2', ab: 'I2', sn: 'Inst 2', n: 'Institution 2', hq: '2', fd: 200, sp: 'football' },
+    { i: 'I1', ab: 'I1', sn: 'Inst 1', n: 'Institution 1', hq: '1', fd: 100, sp: 'dummy' },
+    { i: 'I2', ab: 'I2', sn: 'Inst 2', n: 'Institution 2', hq: '2', fd: 200, sp: 'dummy' },
   ];
 }
 function federations(): IFederationData[] {

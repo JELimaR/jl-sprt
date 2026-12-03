@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { AnyTeam, createRandomSource } from "jl-sprt-core";
 import { JCalendar } from "jl-calendar";
 import { SingleElimination } from "../SingleElimination";
-import { FootballProfile } from "jl-sprt-match";
+import { DummyProfile } from "jl-sprt-match";
 import { AdvanceAll } from "../../../../Advance";
 import { ISingleEliminationConfig, IElementInfo } from "../../../../../JSportModule";
 import { getExampleTeams } from "../../../../../examples/ExampleData";
@@ -96,8 +96,8 @@ describe("SingleElimination.getTable - posiciones por ronda (end-to-end)", () =>
   function runPlayoff() {
     const cal = JCalendar.createFromYear(2000);
     const info: IElementInfo = { id: 'SE', season: 2000 };
-    const se = new SingleElimination(info, playoffConfig(), new FootballProfile(), createRandomSource('test'));
-    const teams = getExampleTeams(4, 'football', 'SE');
+    const se = new SingleElimination(info, playoffConfig(), new DummyProfile(), createRandomSource('test'));
+    const teams = getExampleTeams(4, 'dummy', 'SE');
     se.assign(teams, cal);
     AdvanceAll(cal);
     return se;

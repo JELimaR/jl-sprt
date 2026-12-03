@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createRandomSource } from "jl-sprt-core";
 import { JCalendar, JDateTime, type TypeHalfWeekOfYear } from "jl-calendar";
-import { FootballProfile } from "jl-sprt-match";
+import { DummyProfile } from "jl-sprt-match";
 import { League } from "../Stage/StageGroup/League/League";
 import { SingleElimination } from "../Stage/StagePlayoff/SingleElimination/SingleElimination";
 import { ILeagueConfig, ISingleEliminationConfig } from "../../JSportModule";
@@ -68,14 +68,14 @@ describe("rivalidades", () => {
       idConfig: 'L', name: 'L', opt: 'home', participantsNumber: 6,
       turnHalfWeeks: [20, 22, 24, 26, 28], turnHalfWeeksSchedule: [9, 9, 9, 9, 9],
     };
-    const league = new League({ id: 'L-1', season: 1990 }, leagueConfig, new FootballProfile(), createRandomSource('imp').fork(0), rivalries);
-    league.assign(getExampleTeams(6, 'football', 'IL'), cal);
+    const league = new League({ id: 'L-1', season: 1990 }, leagueConfig, new DummyProfile(), createRandomSource('imp').fork(0), rivalries);
+    league.assign(getExampleTeams(6, 'dummy', 'IL'), cal);
     const cupConfig: ISingleEliminationConfig = {
       idConfig: 'C', name: 'C', opt: 'home', participantsNumber: 8, roundsNumber: 3,
       roundHalfWeeks: [[60, 61], [66, 67], [72, 73]], roundHalfWeeksSchedule: [56, 62, 68],
     };
-    const cup = new SingleElimination({ id: 'C', season: 1990 }, cupConfig, new FootballProfile(), createRandomSource('imp').fork(1), rivalries);
-    cup.assign(getExampleTeams(8, 'football', 'IC'), cal);
+    const cup = new SingleElimination({ id: 'C', season: 1990 }, cupConfig, new DummyProfile(), createRandomSource('imp').fork(1), rivalries);
+    cup.assign(getExampleTeams(8, 'dummy', 'IC'), cal);
     AdvanceAll(cal);
 
     const first = league.turns[0].matches.map((m) => m.importance);

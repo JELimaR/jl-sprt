@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { JCalendar, JDateTime, JDate } from "jl-calendar";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile } from "jl-sprt-match";
+import { DummyProfile } from "jl-sprt-match";
 import { SimulationContext } from "../SimulationContext";
 import { Tournament } from "../Tournament";
 import { teamsAssign } from "../teamsAssign";
@@ -64,7 +64,7 @@ describe("teamsAssign - sin orígenes diferidos", () => {
     // el origen fr_S_FTEST ya está disponible
     ctx.store.set('fr_S_FTEST', blockedRanking('fr_S_FTEST', N));
 
-    const t = Tournament.create({ id: 'S_D01', season: SEASON }, ligConfig('S_D01', 'fr_S_FTEST'), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'S_D01', season: SEASON }, ligConfig('S_D01', 'fr_S_FTEST'), ctx, new DummyProfile());
     teamsAssign(t, ctx);
 
     const ini = ctx.store.get('ini_S_D01');
@@ -77,7 +77,7 @@ describe("teamsAssign - sin orígenes diferidos", () => {
     const ctx = newCtx();
     ctx.store.set('fr_S_FTEST', blockedRanking('fr_S_FTEST', N));
 
-    const t = Tournament.create({ id: 'S_D01', season: SEASON }, ligConfig('S_D01', 'fr_S_FTEST'), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'S_D01', season: SEASON }, ligConfig('S_D01', 'fr_S_FTEST'), ctx, new DummyProfile());
     teamsAssign(t, ctx);
 
     const teams = ctx.store.get('ini_S_D01')!.getRankTable().map((r) => r.team.id);
@@ -93,7 +93,7 @@ describe("teamsAssign - con origen diferido", () => {
   it("NO guarda ini_<id> hasta que el origen diferido llega al store", () => {
     const ctx = newCtx();
     // el origen rs_PROD NO está todavía
-    const t = Tournament.create({ id: 'S_DEF', season: SEASON }, ligConfig('S_DEF', 'rs_PROD'), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'S_DEF', season: SEASON }, ligConfig('S_DEF', 'rs_PROD'), ctx, new DummyProfile());
     teamsAssign(t, ctx);
 
     // aún no debe existir el ini_
@@ -102,7 +102,7 @@ describe("teamsAssign - con origen diferido", () => {
 
   it("completa ini_<id> cuando el origen diferido se escribe en el store", () => {
     const ctx = newCtx();
-    const t = Tournament.create({ id: 'S_DEF', season: SEASON }, ligConfig('S_DEF', 'rs_PROD'), ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'S_DEF', season: SEASON }, ligConfig('S_DEF', 'rs_PROD'), ctx, new DummyProfile());
     teamsAssign(t, ctx);
     expect(ctx.store.has('ini_S_DEF')).toBe(false);
 
@@ -137,7 +137,7 @@ describe("teamsAssign - con origen diferido", () => {
       schedList: [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16],
       qualyRules: [],
     };
-    const t = Tournament.create({ id: 'S_MIX', season: SEASON }, data, ctx, new FootballProfile());
+    const t = Tournament.create({ id: 'S_MIX', season: SEASON }, data, ctx, new DummyProfile());
     teamsAssign(t, ctx);
 
     // solo llega rs_A: todavía falta rs_B

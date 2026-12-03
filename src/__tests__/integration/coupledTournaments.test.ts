@@ -15,6 +15,6 @@ import { confederationExample } from "../../examples/confederationExample";
 // -----------------------------------------------------------------------------
 describe("Integración - torneos de confederación acoplados (A -> B)", () => {
   it("corre A y B acoplados end-to-end sin lanzar (resolución diferida + reOrder)", () => {
-    expect(() => confederationExample()).not.toThrow();
+    expect(() => confederationExample("dummy")).not.toThrow();
   });
 });

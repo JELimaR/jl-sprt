@@ -6,7 +6,7 @@ import { IInstitutionCreator, Institution } from "../../JSportModule/data/Entiti
 import { LeagueSystem, ILeagueSystemCreator } from "../../JSportModule/data/Entities/LeagueSystem";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile, initialTeam } from "jl-sprt-match";
+import { DummyProfile, initialTeam } from "jl-sprt-match";
 import { teamsAssign } from "../../Tournament/teamsAssign";
 import { SimulationContext } from "../../Tournament/SimulationContext";
 import { Tournament } from "../../Tournament/Tournament";
@@ -80,7 +80,7 @@ function buildFederationWithTeams(): Federation {
       id: iid, name: iid, shortName: iid, abrevName: iid,
       headquarters: new Town({ i: `T_${iid}`, n: iid, c: 'C_TEST', p: 2, a: 5 }),
       funtationDay: new JDate(13556),
-      sport: "football"
+      sport: "dummy"
     };
     const institution = new Institution(iic);
     federation.addMember(institution);
@@ -128,7 +128,7 @@ function runSeason(federation: Federation): { d01: string[]; d02: string[] } {
   // usan las mismas half-weeks de la temporada; si se avanzara el calendario
   // tras crear la primera, los eventos de la segunda quedarian en el pasado.
   const tournaments = tournamentData.map((data) => {
-    const t = Tournament.create({ id: data.name, season: SEASON }, data, ctx, new FootballProfile());
+    const t = Tournament.create({ id: data.name, season: SEASON }, data, ctx, new DummyProfile());
     teamsAssign(t, ctx);
     return t;
   });

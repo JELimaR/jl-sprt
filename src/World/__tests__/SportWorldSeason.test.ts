@@ -70,7 +70,7 @@ function buildFederationWithTeams(): Federation {
     const iic: IInstitutionCreator = {
       id: iid, name: iid, shortName: iid, abrevName: iid,
       headquarters: new Town({ i: `T_${iid}`, n: iid, c: 'C_W', p: 1, a: 1 }),
-      funtationDay: new JDate(13556), sport: "football",
+      funtationDay: new JDate(13556), sport: "dummy",
     };
     const institution = new Institution(iic);
     federation.addMember(institution);

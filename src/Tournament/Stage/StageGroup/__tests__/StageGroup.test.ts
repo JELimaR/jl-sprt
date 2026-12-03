@@ -4,7 +4,7 @@ import { JCalendar } from "jl-calendar";
 import { IElementInfo, IStageGroupConfig } from "../../../../JSportModule";
 import { SimulationContext } from "../../../SimulationContext";
 import { getExampleTeams } from "../../../../examples/ExampleData";
-import { FootballProfile } from "jl-sprt-match";
+import { DummyProfile } from "jl-sprt-match";
 import { IRankItem } from "../../../../JSportModule";
 import { AnyTeam, createRandomSource } from "jl-sprt-core";
 
@@ -59,11 +59,11 @@ function rankItems(teams: AnyTeam[], origin = 'r'): IRankItem[] {
 
 describe("StageGroup - construcción válida", () => {
   it("se construye sin lanzar con una config coherente", () => {
-    expect(() => new StageGroup(info(), baseConfig(), ctx(), new FootballProfile())).not.toThrow();
+    expect(() => new StageGroup(info(), baseConfig(), ctx(), new DummyProfile())).not.toThrow();
   });
 
   it("crea un grupo (League) por cada participantsPerGroup", () => {
-    const sg = new StageGroup(info(), baseConfig(), ctx(), new FootballProfile());
+    const sg = new StageGroup(info(), baseConfig(), ctx(), new DummyProfile());
     expect(sg.groups.length).toBe(2);
     expect(sg.groupsNumber).toBe(2);
   });
@@ -73,31 +73,31 @@ describe("StageGroup - validaciones del constructor (Stage)", () => {
   it("lanza si hwStart > hwEnd", () => {
     const c = baseConfig();
     c.hwStart = 40; // > hwEnd
-    expect(() => new StageGroup(info(), c, ctx(), new FootballProfile())).toThrow();
+    expect(() => new StageGroup(info(), c, ctx(), new DummyProfile())).toThrow();
   });
 
   it("lanza si una fecha de match cae fuera del rango [hwStart, hwEnd]", () => {
     const c = baseConfig();
     c.bsConfig.turnHalfWeeks = [12, 14, 99]; // 99 > hwEnd
-    expect(() => new StageGroup(info(), c, ctx(), new FootballProfile())).toThrow();
+    expect(() => new StageGroup(info(), c, ctx(), new DummyProfile())).toThrow();
   });
 
   it("lanza si hay fechas de match repetidas", () => {
     const c = baseConfig();
     c.bsConfig.turnHalfWeeks = [12, 12, 16]; // repetida
-    expect(() => new StageGroup(info(), c, ctx(), new FootballProfile())).toThrow();
+    expect(() => new StageGroup(info(), c, ctx(), new DummyProfile())).toThrow();
   });
 
   it("lanza si la suma de qualifyConditions no coincide con la suma de bombos", () => {
     const c = baseConfig();
     c.qualifyConditions = [{ rankId: 'r', season: 'current', minRankPos: 1, maxRankPos: 5 }]; // suma 5 != 6
-    expect(() => new StageGroup(info(), c, ctx(), new FootballProfile())).toThrow();
+    expect(() => new StageGroup(info(), c, ctx(), new DummyProfile())).toThrow();
   });
 
   it("lanza si un match se agenda antes de su schedule", () => {
     const c = baseConfig();
     c.bsConfig.turnHalfWeeksSchedule = [20, 10, 10]; // schedule[0]=20 > match[0]=12
-    expect(() => new StageGroup(info(), c, ctx(), new FootballProfile())).toThrow();
+    expect(() => new StageGroup(info(), c, ctx(), new DummyProfile())).toThrow();
   });
 });
 
@@ -107,7 +107,7 @@ describe("StageGroup - validación propia (bombos vs participantsPerGroup)", () 
     c.participantsPerGroup = [3, 4]; // suma 7, bombos suman 6
     // ajustar qualify para que no falle antes por la validación de Stage
     c.qualifyConditions = [{ rankId: 'r', season: 'current', minRankPos: 1, maxRankPos: 6 }];
-    expect(() => new StageGroup(info(), c, ctx(), new FootballProfile())).toThrow();
+    expect(() => new StageGroup(info(), c, ctx(), new DummyProfile())).toThrow();
   });
 });
 
@@ -115,8 +115,8 @@ describe("StageGroup - reparto de equipos", () => {
 
   it("teamsNoDraw (sin intervalOfDrawDate): reparte todos los equipos sin perder ni duplicar", () => {
     const c = baseConfig(); // sin intervalOfDrawDate -> serpentina determinista
-    const sg = new StageGroup(info(), c, ctx(), new FootballProfile());
-    const teams = getExampleTeams(6, 'football', 'SG');
+    const sg = new StageGroup(info(), c, ctx(), new DummyProfile());
+    const teams = getExampleTeams(6, 'dummy', 'SG');
     const cal = JCalendar.createFromYear(SEASON);
 
     sg.start(rankItems(teams), cal);
@@ -131,8 +131,8 @@ describe("StageGroup - reparto de equipos", () => {
   it("teamsDraw (con intervalOfDrawDate): reparte con sorteo y sigue sin perder ni duplicar", () => {
     const c = baseConfig();
     c.intervalOfDrawDate = 40; // activa el sorteo con Bombo
-    const sg = new StageGroup(info(), c, ctx(), new FootballProfile());
-    const teams = getExampleTeams(6, 'football', 'SG');
+    const sg = new StageGroup(info(), c, ctx(), new DummyProfile());
+    const teams = getExampleTeams(6, 'dummy', 'SG');
     const cal = JCalendar.createFromYear(SEASON);
 
     sg.start(rankItems(teams), cal);

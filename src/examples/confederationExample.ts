@@ -6,7 +6,7 @@ import { IGenericRankItem, Ranking } from "../JSportModule/Ranking";
 import { SimulationContext } from "../Tournament/SimulationContext";
 import { Tournament } from "../Tournament/Tournament";
 import { teamsAssign } from "../Tournament/teamsAssign";
-import { FootballProfile, AmericanFootballProfile, VolleyballProfile } from "jl-sprt-match";
+import { ProfilesFactory, type TSport } from "jl-sprt-match";
 import { AdvanceAll } from '../Tournament/Advance';
 import { getFederationRankings } from "./graphData01";
 
@@ -297,7 +297,8 @@ function europaQualyList(): IGenericRankItem[] {
 // =============================================================================
 // Runner
 // =============================================================================
-export function confederationExample() {
+/** `sport`: el deporte de los dos torneos (los tests usan el de prueba, `dummy`). */
+export function confederationExample(sport: TSport = 'football') {
   console.log('-------------------- confederation example --------------------');
 
   // Un único contexto: MISMO calendario y MISMO store para ambos torneos.
@@ -305,16 +306,14 @@ export function confederationExample() {
   const ctx = new SimulationContext(cal, createRandomSource('confederationExample'));
 
   // 1) Sembrar rankings de federación (fr_F001..fr_F014).
-  getFederationRankings(14).forEach((franking: Ranking) => ctx.store.set(franking.context, franking));
+  getFederationRankings(14, undefined, sport).forEach((franking: Ranking) => ctx.store.set(franking.context, franking));
 
   // 2) Construir el Torneo A (funcional).
   const dataA = buildTournamentA();
 
   // 3) Torneo A: se crea, se asignan equipos y se juega normalmente. Sus orígenes
   //    (fr_) ya están en el store, así que teamsAssign resuelve de una.
-  const tournamentA = Tournament.create({ id: 'confedA', season: SEASON }, dataA, ctx, new FootballProfile());
-  // const tournamentA = Tournament.create({ id: 'confedA', season: SEASON }, dataA, ctx, new AmericanFootballProfile());
-  // const tournamentA = Tournament.create({ id: 'confedA', season: SEASON }, dataA, ctx, new VolleyballProfile());
+  const tournamentA = Tournament.create({ id: 'confedA', season: SEASON }, dataA, ctx, ProfilesFactory.getProfile(sport));
   teamsAssign(tournamentA, ctx);
 
   // 4) Torneo B: AHORA es ejecutable. Su ranking inicial de 40 incluye 8 entrantes
@@ -325,9 +324,7 @@ export function confederationExample() {
   //    IMPORTANTE: crear B y llamar teamsAssign ANTES de avanzar el calendario, para
   //    que la suscripción quede registrada antes de que A escriba su rs_.
   const dataB = buildTournamentB();
-  const tournamentB = Tournament.create({ id: 'confedB', season: SEASON }, dataB, ctx, new FootballProfile());
-  // const tournamentB = Tournament.create({ id: 'confedB', season: SEASON }, dataB, ctx, new AmericanFootballProfile());
-  // const tournamentB = Tournament.create({ id: 'confedB', season: SEASON }, dataB, ctx, new VolleyballProfile());
+  const tournamentB = Tournament.create({ id: 'confedB', season: SEASON }, dataB, ctx, ProfilesFactory.getProfile(sport));
   teamsAssign(tournamentB, ctx);
 
   // 5) Avanzar el calendario: se juegan A y B, en orden temporal. Cuando termina la

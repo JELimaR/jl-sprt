@@ -6,7 +6,7 @@ import { IInstitutionCreator, Institution } from "../../JSportModule/data/Entiti
 import { LeagueSystem, ILeagueSystemCreator } from "../../JSportModule/data/Entities/LeagueSystem";
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
-import { FootballProfile, initialTeam } from "jl-sprt-match";
+import { DummyProfile, initialTeam } from "jl-sprt-match";
 import { teamsAssign } from "../../Tournament/teamsAssign";
 import { SimulationContext } from "../../Tournament/SimulationContext";
 import { Tournament } from "../../Tournament/Tournament";
@@ -84,7 +84,7 @@ function buildFederationWithTeams(): Federation {
       id: iid, name: iid, shortName: iid, abrevName: iid,
       headquarters: new Town({ i: `T_${iid}`, n: iid, c: 'C_TEST', p: 2, a: 5 }),
       funtationDay: new JDate(13556),
-      sport: "football"
+      sport: "dummy"
     };
     const institution = new Institution(iic);
     federation.addMember(institution);
@@ -125,7 +125,7 @@ describe("Integración - temporada de una división (end-to-end)", () => {
     const tournamentData = federation.createTournamentList();
     expect(tournamentData.length).toBe(1);
 
-    const tournament = Tournament.create({ id: tournamentData[0].name, season: SEASON }, tournamentData[0], ctx, new FootballProfile());
+    const tournament = Tournament.create({ id: tournamentData[0].name, season: SEASON }, tournamentData[0], ctx, new DummyProfile());
     teamsAssign(tournament, ctx);
 
     // avanzar el calendario -> se juegan todos los partidos
@@ -161,7 +161,7 @@ describe("Integración - temporada de una división (end-to-end)", () => {
       divisions: [{ level: 1, fromGSGData: configFactory(), condition: { N: N_TEAMS, p: 0, r: 0 } }],
     }));
     const data = federation.createTournamentList();
-    const t = Tournament.create({ id: data[0].name, season: SEASON }, data[0], ctx, new FootballProfile());
+    const t = Tournament.create({ id: data[0].name, season: SEASON }, data[0], ctx, new DummyProfile());
     teamsAssign(t, ctx);
     advanceCalendar(cal);
     return t.getRelativeRank().getRankTable().map(r => `${r.pos}:${r.team.entity.id}`);

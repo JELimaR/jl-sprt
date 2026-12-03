@@ -4,7 +4,7 @@ import { JCalendar, TypeHalfWeekOfYear } from "jl-calendar";
 import { IElementInfo, IStagePlayoffConfig, IRankItem } from "../../../../JSportModule";
 import { SimulationContext } from "../../../SimulationContext";
 import { getExampleTeams } from "../../../../examples/ExampleData";
-import { FootballProfile } from "jl-sprt-match";
+import { DummyProfile } from "jl-sprt-match";
 import { AnyTeam, createRandomSource } from "jl-sprt-core";
 
 // -----------------------------------------------------------------------------
@@ -51,29 +51,29 @@ function rankItems(teams: AnyTeam[], origins?: string[]): IRankItem[] {
 
 describe("StagePlayoff - construcción", () => {
   it("se construye sin lanzar con una config coherente y crea su SingleElimination", () => {
-    const sp = new StagePlayoff(info(), baseConfig(), ctx(), new FootballProfile());
+    const sp = new StagePlayoff(info(), baseConfig(), ctx(), new DummyProfile());
     expect(sp.playoff).toBeDefined();
   });
 
   it("lanza si roundsNumber excede el máximo para participantsNumber", () => {
     const c = baseConfig();
     c.bsConfig.roundsNumber = 3; // 4 participantes -> max 2 rondas
-    expect(() => new StagePlayoff(info(), c, ctx(), new FootballProfile())).toThrow();
+    expect(() => new StagePlayoff(info(), c, ctx(), new DummyProfile())).toThrow();
   });
 });
 
 describe("StagePlayoff - drawRulesValidate (empareja i vs N-1-i)", () => {
   it("sin reglas, cualquier orden es válido", () => {
-    const sp = new StagePlayoff(info(), baseConfig(), ctx(), new FootballProfile());
-    const teams = getExampleTeams(4, 'football', 'SP');
+    const sp = new StagePlayoff(info(), baseConfig(), ctx(), new DummyProfile());
+    const teams = getExampleTeams(4, 'dummy', 'SP');
     expect(sp.drawRulesValidate(rankItems(teams))).toBe(true);
   });
 
   it("regla 'all': rechaza que una serie enfrente dos equipos del mismo origin", () => {
     const c = baseConfig();
     c.drawRulesValidate = [{ origin: 'all', minCount: 1 } as any];
-    const sp = new StagePlayoff(info(), c, ctx(), new FootballProfile());
-    const teams = getExampleTeams(4, 'football', 'SP');
+    const sp = new StagePlayoff(info(), c, ctx(), new DummyProfile());
+    const teams = getExampleTeams(4, 'dummy', 'SP');
     // Serie 0: teams[0] vs teams[3]; Serie 1: teams[1] vs teams[2].
     // Ponemos el mismo origin en 0 y 3 -> la serie 0 sería inválida.
     const items = rankItems(teams, ['X', 'A', 'B', 'X']);
@@ -84,8 +84,8 @@ describe("StagePlayoff - drawRulesValidate (empareja i vs N-1-i)", () => {
 describe("StagePlayoff - asignación de equipos", () => {
 
   it("sin sorteo: asigna los participantes al playoff", () => {
-    const sp = new StagePlayoff(info(), baseConfig(), ctx(), new FootballProfile());
-    const teams = getExampleTeams(4, 'football', 'SP');
+    const sp = new StagePlayoff(info(), baseConfig(), ctx(), new DummyProfile());
+    const teams = getExampleTeams(4, 'dummy', 'SP');
     const cal = JCalendar.createFromYear(SEASON);
     sp.start(rankItems(teams), cal);
     expect(sp.playoff.teamsArr.length).toBe(4);
@@ -96,8 +96,8 @@ describe("StagePlayoff - asignación de equipos", () => {
   it("con sorteo (intervalOfDrawDate): asigna sin perder ni duplicar", () => {
     const c = baseConfig();
     c.intervalOfDrawDate = 40;
-    const sp = new StagePlayoff(info(), c, ctx(), new FootballProfile());
-    const teams = getExampleTeams(4, 'football', 'SP');
+    const sp = new StagePlayoff(info(), c, ctx(), new DummyProfile());
+    const teams = getExampleTeams(4, 'dummy', 'SP');
     const cal = JCalendar.createFromYear(SEASON);
     sp.start(rankItems(teams), cal);
     expect(new Set(sp.playoff.teamsArr.map((t) => t.id)).size).toBe(4);
