@@ -184,8 +184,9 @@ export class ElementController implements IElementController {
         funtationDay: new JDate(1),
         sport,
       });
-      // Valores iniciales con el helper transitorio de jl-sprt-match (teams distintos).
-      inst.createTeam(category, initialTeam(sport, world.random.fork('initial-team').fork(`${instId}/${category}`).next));
+      // Valores iniciales con el helper transitorio de jl-sprt-match (teams distintos). Con la
+      // temporada, los jugadores tienen edad y maduran o envejecen con los años.
+      inst.createTeam(category, initialTeam(sport, world.random.fork('initial-team').fork(`${instId}/${category}`).next, { season }));
       world.addInstitution(inst);
       return inst.getTeam(category)!;
     });

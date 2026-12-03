@@ -34,7 +34,7 @@ export function fede_inst_Example() {
   institutions.forEach((iic: IInstitutionCreator) => {
     const institution = new Institution(iic);
     federation.addMember(institution);
-    institution.createTeam('S', initialTeam(institution.sport, EXAMPLE_RANDOM.next));
+    institution.createTeam('S', initialTeam(institution.sport, EXAMPLE_RANDOM.next, { season: 1154 }));
     federation.addInstitutionToCategory(institution, 'S')
   })
 
@@ -73,7 +73,7 @@ export function fede_inst_Example() {
       newMembers.forEach((newMember: IInstitutionCreator) => {
         const institution = new Institution(newMember);
         federation.addMember(institution)
-        institution.createTeam('S', initialTeam(institution.sport, EXAMPLE_RANDOM.next));
+        institution.createTeam('S', initialTeam(institution.sport, EXAMPLE_RANDOM.next, { season: Y }));
         federation.addInstitutionToCategory(institution, 'S')
         console.log(`✓ Added institution: ${institution.id}`);
       })

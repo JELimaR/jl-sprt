@@ -11,7 +11,11 @@ const EXAMPLE_RANDOM = createRandomSource('ExampleData');
  * institución distintos (helper transitorio de valores iniciales de jl-sprt-match),
  * de modo que los equipos no son todos iguales.
  */
-export const getExampleTeams = (n: number, sport: TSport, pid: string = ''): AnyTeam[] => {
+/**
+ * Teams de ejemplo. Con `season`, los jugadores (vóley, 3x3, handball) tienen fecha de
+ * nacimiento y curva de vida, y maduran o envejecen con las temporadas.
+ */
+export const getExampleTeams = (n: number, sport: TSport, pid: string = '', season?: number): AnyTeam[] => {
   let out: AnyTeam[] = [];
   const profile = ProfilesFactory.getProfile(sport);
   for (let i = 1; i <= n; i++) {
@@ -29,7 +33,7 @@ export const getExampleTeams = (n: number, sport: TSport, pid: string = ''): Any
           sport: sport,
           trainingFacilities: EXAMPLE_RANDOM.next(),
         }),
-        ...initialTeam(sport, EXAMPLE_RANDOM.next),
+        ...initialTeam(sport, EXAMPLE_RANDOM.next, { season }),
       })
     )
   }

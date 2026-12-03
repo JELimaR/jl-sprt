@@ -18,8 +18,8 @@ export function handballBaseStageExample() {
   const cal = JCalendar.createFromYear(1986);
   attachExampleLogger(cal);
 
-  const selectionL = getExampleTeams(10, "handball", 'HL');
-  const selectionC = getExampleTeams(48, "handball", 'HC').slice(32, 48);
+  const selectionL = getExampleTeams(10, "handball", 'HL', 1986);
+  const selectionC = getExampleTeams(48, "handball", 'HC', 1986).slice(32, 48);
 
   const leagueConfig: ILeagueConfig = {
     idConfig: 'HL1',
