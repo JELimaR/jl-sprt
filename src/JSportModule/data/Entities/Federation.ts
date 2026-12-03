@@ -34,7 +34,7 @@ export class Federation extends SportOrganization<Country, Institution, IFederat
     // ifc.institutions.forEach((ii) => {
     //   this.addMember(ii)
     // })
-    // this.info.rankings = { S13: [], S15: [], S17: [], S19: [], S21: [], S23: [], S: [] };
+    // this.info.rankings = { S13: [], S15: [], S17: [], S19: [], S23: [], S: [] };
     // CATEGORIES.forEach((c: TypeCategory) => {
     //   const cupSystem_c = ifc.cupSystem[c]
     //   if (cupSystem_c)

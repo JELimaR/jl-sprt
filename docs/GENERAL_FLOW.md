@@ -29,12 +29,12 @@ International Entity (entidad suprema mundial)
 
 ### Institutions (Clubes)
 
-Cada `Institution` puede tener múltiples `Teams`, uno por categoría de edad. Las categorías son: S (senior), S23, S21, S19, S17, S15, S13.
+Cada `Institution` puede tener múltiples `Teams`, uno por categoría de edad. Las categorías son: S (senior), S23 (reserva, con un cupo de mayores), S19, S17, S15, S13.
 
 ```
 Institution (Club)
 ├── Team categoría S (senior)
-├── Team categoría S21
+├── Team categoría S23 (reserva)
 ├── Team categoría S17
 └── ...
 ```

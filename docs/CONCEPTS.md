@@ -227,7 +227,7 @@ GeogEntity (transversal): Continent → Country → Town
 ```
 
 ### Categorías de edad
-`TypeCategory`: `S` (senior), `S23`, `S21`, `S19`, `S17`, `S15`, `S13`. La constante `CATEGORIES` lista todas.
+`TypeCategory`: `S` (senior), `S23` (reserva: admite un cupo de mayores), `S19`, `S17`, `S15`, `S13`. La constante `CATEGORIES` lista todas. Un jugador puede jugar en su categoría o en una superior.
 
 ### Institution (Club)
 Representa un club que puede tener un equipo por categoría.

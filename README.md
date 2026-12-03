@@ -21,7 +21,7 @@ El sistema es **agnóstico del deporte**: la lógica específica (goles, sets, p
 ### 🏢 Entidades Deportivas
 - Instituciones (clubes), Federaciones, Confederaciones y entidad internacional
 - Entidades geográficas: continentes, países, ciudades
-- Equipos por categoría de edad (S, S23, S21, S19, S17, S15, S13)
+- Equipos por categoría de edad (S, la reserva S23, S19, S17, S15, S13)
 
 ### 📊 Sistema de Rankings
 - Rankings por stage, phase, tournament, federación, etc.
