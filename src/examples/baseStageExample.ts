@@ -9,19 +9,19 @@ import { FootballProfile,FootballTeam } from "jl-sprt-match";
 import { AdvanceAll } from '../Tournament/Advance';
 import { attachExampleLogger } from "./exampleLogger";
 
+/** Plantel de un equipo de fútbol: cuántos son y la media de sus capacidades. */
+const squadStats = (team: FootballTeam) => {
+  const caps = team.squad.members.flatMap((p) => Object.values(p.system.capacities) as number[]);
+  return { i: team.id, jugadores: team.squad.memberIds.length, media: (caps.reduce((a, b) => a + b, 0) / caps.length).toFixed(2) };
+};
+
 export function baseStageExample() {
 
   const cal = JCalendar.createFromYear(1986);
   attachExampleLogger(cal);
 
   const selectionL = getExampleTeams(10, "football", 'TL') as FootballTeam[];
-  const iniStats = selectionL.map(team => {return {
-    i: team.id,
-    A: team.attributes.attack.toFixed(2),
-    D: team.attributes.defense.toFixed(2),
-    L: team.attributes.learning.toFixed(2),
-    'A+D': (team.attributes.attack + team.attributes.defense).toFixed(2)
-  }})
+  const iniStats = selectionL.map(squadStats)
   const selectionC = getExampleTeams(132, "football", 'TC').slice(100, 133) as FootballTeam[];
 
   // league creation
@@ -72,13 +72,7 @@ export function baseStageExample() {
   console.table(league.getTable('finished').map(e => e.getInterface()))
   console.table(singleElimination.getTable('finished').map(e => e.getInterface()))
 
-  const finStats = selectionL.map(team => {return {
-    i: team.id,
-    A: team.attributes.attack.toFixed(2),
-    D: team.attributes.defense.toFixed(2),
-    L: team.attributes.learning.toFixed(2),
-    'A+D': (team.attributes.attack + team.attributes.defense).toFixed(2)
-  }})
+  const finStats = selectionL.map(squadStats)
 
   console.log('--------------------------------')
   console.table(iniStats)
