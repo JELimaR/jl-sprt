@@ -47,16 +47,18 @@ para las **instituciones**; las selecciones de las federaciones van al final.
 
 ---
 
-## 2. Decisiones a tomar antes de empezar
+## 2. Decisiones (tomadas)
 
-| # | Decisión | Opciones | Recomendación |
-|---|---|---|---|
-| G1 | **¿Quién gestiona?** | (a) todas las instituciones las gestiona la simulación (un mundo que se mueve solo); (b) además, el usuario puede tomar una institución y decidir él (juego de gestión) | **(a) primero**, diseñado para que (b) sea reemplazar al que decide por la interfaz: toda decisión pasa por un "decisor" con la misma entrada y salida |
-| G2 | **¿Quién decide dentro de la institución?** | (a) la institución como una caja; (b) una persona con capacidades: el **director deportivo**, como el cuerpo técnico | **(b)**: reusa el modelo de staff de core (capacidades, observación, estimación, sesgos). Un mal director contrata mal y promueve mal |
-| G3 | **¿Con qué información decide?** | (a) valores reales; (b) lo que estiman sus observadores (cuerpo técnico de cada categoría, ojeadores) | **(b)**, como el cuerpo técnico en el partido. La simulación de club actual usa (a) y queda como referencia de "decisor perfecto" |
-| G4 | **¿Economía?** | (a) desde el principio; (b) después, primero recursos en unidades propias | **(b)**: primero las decisiones deportivas con límites simples (cupos, cantidad de fichajes); el presupuesto entra en la etapa 4 y convierte esos límites en precios |
-| G5 | **¿Dónde vive el código?** | core / match / jl-sprt | Lo genérico de la gestión (institución, director, contratos, presupuesto, decisiones de temporada) en **jl-sprt**, donde viven `Institution` y `SportWorld`. Lo que depende del deporte (valorar a un jugador para un puesto, la plantilla tipo) lo aporta cada perfil de match, como hoy `CLUB_SPORTS`. Core solo si hace falta un concepto del individuo (el director como miembro de staff) |
-| G6 | **¿Cómo se valida?** | — | Con la simulación de club de 50 temporadas como banco de pruebas, contra referencias reales (edad media de los planteles, parte de la cantera en la primera, rotación por temporada, duración de los entrenadores) y comparando con el decisor perfecto (G3) |
+El detalle está en `docs/GESTION.md` §1.
+
+| # | Decisión |
+|---|---|
+| G1 | Las **instituciones** las gestiona la simulación primero. Toda decisión pasa por un decisor con entrada y salida fijas, para que después una persona pueda tomar una institución desde la app |
+| G2 | Deciden **personas** (presidente, director deportivo, entrenador), no la institución en abstracto |
+| G3 | Deciden con lo que **estiman**, con **sesgos** y con **personalidad** (compromiso con su libreto, paciencia, aversión al riesgo, apertura a lo nuevo), como el cuerpo técnico |
+| G4 | **Economía desde el principio**, y el modelo tiene **época**: se simula una historia en la que cada deporte evoluciona (profesionalismo, preparación física, medicina, análisis, captación). En 1940 no existía el análisis detallado |
+| G5 | El código vive en **jl-sprt**; lo que depende del deporte lo aporta cada perfil de match |
+| G6 | Se valida con **tendencias** reales por deporte, sin reglas estrictas: un plantel joven puede ganarle a uno experimentado |
 
 ---
 
@@ -65,22 +67,28 @@ para las **instituciones**; las selecciones de las federaciones van al final.
 > Cada etapa termina con tests, la suite completa y una corrida de la simulación de club
 > (al menos fútbol y handball) documentada.
 
-**Etapa 0 — Diseño (este documento + un `GESTION.md` de modelo).** Cerrar G1–G6. Escribir
-el modelo: entidad, proyecto deportivo, director deportivo, decisiones por temporada y
-dentro de la temporada, qué lee cada decisión y qué cambia. Decidir qué parte de
-`RespGPT_Gestion.md` pasa a la teoría (TEO) y cuál queda como diseño.
+**Etapa 0 — Diseño. Hecha.** Decisiones G1–G6 y el modelo en `docs/GESTION.md`: las tres
+capas, la época (frontera por deporte y adopción por institución), las personas que
+deciden, la información, las decisiones de cada momento, la economía y la validación.
+Quedan preguntas abiertas en su §9 (frontera del fútbol, año de inicio, registro de
+personas, qué ve la app).
 
-**Etapa 1 — Gestión de los planteles del club (gestión de equipos).** Llevar al dominio la
-lógica que hoy vive en la herramienta de simulación, con un decisor:
-- Al cerrar la temporada: quién sube de categoría (por edad y por nivel estimado), quién
-  juega para arriba, quién queda libre, quiénes completan la reserva con el cupo de
-  mayores, cuántos chicos entran a la escuela.
-- Dentro de la temporada: la reserva como lugar para sumar minutos (los que no juegan en
-  la primera, los que vuelven de una lesión, `LESIONES.md` §7) y convocar de la reserva
-  cuando faltan en la primera.
-- El director deportivo (G2) decide con lo que estima (G3).
+**Etapa 1 — Personas que deciden, época y planteles de la institución.**
+- **Época:** la frontera del fútbol (prácticas con año de aparición y difusión, con
+  fuentes) y la adopción por institución.
+- **Personas:** presidente y director deportivo con capacidades, juicio y personalidad
+  (G2, G3), generados como los entrenadores; su paso por la institución queda en la
+  historia.
+- **Economía mínima** (G4): masa social, ingresos y gastos por temporada en una unidad
+  propia escalada por la época; lo que se gasta en cantera y en planteles sale de ahí.
+- **Planteles de todas las categorías:** llevar al dominio la lógica que hoy vive en la
+  herramienta de simulación (quién sube por edad y por nivel estimado, quién juega para
+  arriba, quién queda libre, quiénes completan la reserva con el cupo de mayores, cuántos
+  chicos entran a la escuela) y, dentro de la temporada, la reserva como lugar para
+  sumar minutos y la fuente cuando faltan en la primera.
 - Resultado: la simulación de club usa el modelo en lugar de su lógica propia; medir
-  cuánto pierde el decisor realista frente al perfecto.
+  cuánto pierde el decisor realista frente al perfecto y cuánto vale una dirigencia hábil
+  contra una terca.
 
 **Etapa 2 — Personas del staff (recursos humanos).** Contratar y despedir entrenadores,
 analistas y preparadores físicos por categoría; un mercado de staff (personas generadas
@@ -90,14 +98,14 @@ permanencia media de los entrenadores en las ligas reales.
 
 **Etapa 3 — Mercado de jugadores entre instituciones.** Pases entre instituciones del
 mundo y jugadores libres: valoración estimada, interés de las dos partes, el jugador
-elige (nivel del club, minutos que espera). Contratos con duración (sin salario todavía):
+elige (nivel del club, minutos que espera). Contratos con duración (el salario llega en la etapa 4):
 vencen, se renuevan o el jugador se va libre. El mercado deja de ser un generador.
 
-**Etapa 4 — Economía.** Presupuesto por temporada: ingresos (resultados, premios,
-asistencia según el tamaño de la institución, ventas de jugadores) y gastos (salarios de
-jugadores y staff, instalaciones). Los contratos tienen salario; los pases, precio. La
-restricción presupuestaria reemplaza los cupos de las etapas 1–3. Riesgo: el equilibrio
-(que no todos quiebren ni acumulen sin límite) necesita calibración propia.
+**Etapa 4 — Economía completa.** Sobre la mínima de la etapa 1: salarios en los contratos
+(cero en la época amateur), precio de los pases, ventas de jugadores, premios, derechos y
+patrocinio en la época moderna, deuda limitada. Riesgo: el equilibrio (que no todos
+quiebren ni uno acumule sin límite) necesita calibración propia, contra la concentración
+de los títulos de cada época.
 
 **Etapa 5 — Instalaciones y servicios (sistema de soporte).** `trainingFacilities` se
 descompone (campo de entrenamiento, gimnasio, recuperación, servicio médico), cada una con
