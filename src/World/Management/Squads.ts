@@ -39,6 +39,8 @@ export interface ISquadPlayerView {
   wasSenior: boolean;
   /** Capacidades estimadas. */
   estimate: AnyCaps;
+  /** Temporadas de contrato que le quedan después de la que cierra (0 o sin valor: vence o no tiene). */
+  contractRemaining?: number;
 }
 
 export interface ISquadPlanParams {
@@ -57,10 +59,15 @@ export interface ISquadPlanParams {
   veteranBias: number;
   /** Puntos a los candidatos del mercado (la presión del ambiente empuja a fichar; mediaAmbience.ts). */
   signingBias: number;
+  /**
+   * Puntos por temporada de contrato que le queda a un jugador (hasta tres): dejarlo ir
+   * cuesta lo que queda del contrato (contratos de jugadores, etapa 2).
+   */
+  contractWeight: number;
 }
 
 export const DEFAULT_SQUAD_PLAN_PARAMS: ISquadPlanParams = {
-  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0, veteranBias: 0, signingBias: 0,
+  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0, veteranBias: 0, signingBias: 0, contractWeight: 0,
 };
 
 export interface ISquadPlan {
@@ -132,7 +139,7 @@ export function planSquads(
       const v = views.get(x)!;
       const veteran = v.age >= 27 ? P.veteranBias : v.age <= 21 ? -P.veteranBias : 0;
       return (v.wasSenior || v.homegrown ? P.continuityBonus : 0) + (v.homegrown ? P.originBias : 0) + veteran
-        + (fromMarket.has(v) ? P.signingBias : 0);
+        + (fromMarket.has(v) ? P.signingBias : 0) + P.contractWeight * Math.min(3, Math.max(0, v.contractRemaining ?? 0));
     });
     for (const [x, slot] of chosen) {
       const v = views.get(x)!;

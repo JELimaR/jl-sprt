@@ -26,6 +26,7 @@ import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadR
 import { facilitiesOf } from "./Management/practices";
 import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, attributedSurprise, expectedPerformance, positionValue, projectExpectation, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
 import { estimatedSeniorStrength, type ICoachShortlistEntry } from "./Management/coachDecider";
+import { releaseCost, type IPlayerContract } from "./Management/PlayerContracts";
 
 /** Los términos de un proyecto que se arma con un entrenador. */
 type ProjectTerms = { goal: 'develop' | 'compete'; until: number };
@@ -121,6 +122,7 @@ export class SportWorld {
   private _openPositions: Map<string, { institutionId: string; category: TypeCategory; ranking: ICoachShortlistEntry[]; contractUntil: number; project?: ProjectTerms }> = new Map();
   private _projects: Map<string, IInstitutionProject> = new Map();
   private _expectations: Map<string, number> = new Map();
+  private _playerContracts: Map<string, IPlayerContract> = new Map();
   private _reportedResults: Map<string, number> = new Map();
   private _squadLevels = { academy: 44, market: 45 };
 
@@ -259,6 +261,7 @@ export class SportWorld {
     this.applyFacilities(institutionId);
     this.applyInformationAccess(institutionId);
     this.registerCurrentCoaches(institutionId);
+    this.registerCurrentPlayerContracts(institutionId);
     return m;
   }
 
@@ -669,6 +672,41 @@ export class SportWorld {
       const project = this.projectOf(id);
       const target = projectExpectation(expected, project?.coachId === t.personId ? project : undefined, this._currentSeason);
       t.evaluation = updateCoachEvaluation(t.evaluation, attributedSurprise(d, perf - target), d.judgment.recency);
+    }
+  }
+
+  // ==========================================================================
+  // Contratos de los jugadores (PlayerContracts.ts)
+  // ==========================================================================
+
+  /** El contrato de un jugador (si tiene). */
+  playerContract(playerId: string): Readonly<IPlayerContract> | undefined { return this._playerContracts.get(playerId); }
+  /** Firma (o renueva) el contrato de un jugador. */
+  signPlayer(playerId: string, contract: IPlayerContract): void {
+    if (!(contract.until >= contract.from) || !(contract.salary >= 0)) throw new Error(`SportWorld.signPlayer: contrato inválido para ${playerId}`);
+    this._playerContracts.set(playerId, { ...contract });
+  }
+  /**
+   * El jugador deja la institución: si le queda contrato, se paga lo que queda con la caja
+   * (sin costo si se retira). Devuelve lo pagado.
+   */
+  endPlayerContract(playerId: string, institutionId: string, retired = false): number {
+    const c = this._playerContracts.get(playerId);
+    if (!c || c.institutionId !== institutionId) return 0;
+    this._playerContracts.delete(playerId);
+    const cost = retired ? 0 : releaseCost(c, this._currentSeason);
+    const e = this._economy.get(institutionId);
+    if (e && cost > 0) e.cash -= cost;
+    return cost;
+  }
+
+  /** Los de la primera al crear la dirigencia: contratos escalonados de 1 a 3 temporadas, sin salario conocido. */
+  private registerCurrentPlayerContracts(institutionId: string): void {
+    const team = this._institutions.get(institutionId)?.getTeam('S') as unknown as { squad?: { memberIds: string[] } } | undefined;
+    for (const id of team?.squad?.memberIds ?? []) {
+      if (this._playerContracts.has(id)) continue;
+      const r = this._random.fork(`contract-${id}`);
+      this._playerContracts.set(id, { institutionId, from: this._currentSeason, until: this._currentSeason + Math.floor(3 * r.next()), salary: 0 });
     }
   }
 

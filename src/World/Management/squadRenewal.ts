@@ -8,6 +8,7 @@ import { institutionFormationEra } from "./practices";
 import type { ScoutingRange } from "../Technology/technology";
 import { sportingDecisionMaker, type IDirector, type PlayerFamily } from "./Directors";
 import { MEDIA_VISIBILITY, mediaBias, signingBiasOf } from "./mediaAmbience";
+import { contractWeightOf, playerContractLength, playerSalary } from "./PlayerContracts";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
 import { combinedEstimate, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
@@ -59,6 +60,9 @@ export interface ISquadRenewalRecord {
   homegrownInSenior: number;
   marketLevel: number;
   academyLevel: number;
+  /** Jugadores que se fueron con contrato vigente, y lo que se pagó por eso. */
+  releasedUnderContract: number;
+  contractCost: number;
 }
 
 const CANDIDATES_PER_SLOT: Record<ScoutingRange, number> = { agglomeration: 0.5, country: 1, continent: 2, world: 3 };
@@ -154,8 +158,10 @@ export function proposeSquadRenewal(
       const age = p.ageAt(start) ?? (c === 'S' ? 26 : 16);
       const homegrown = world.homegrownOf(p.id) === institutionId || (world.homegrownOf(p.id) === undefined && c !== 'S');
       players.set(p.id, p);
+      const contract = world.playerContract(p.id);
       views.push({
         player: p, age, category: c, homegrown, wasSenior: c === 'S',
+        contractRemaining: contract && contract.institutionId === institutionId ? contract.until - world.currentSeason : undefined,
         estimate: opts.perfectInformation ? { ...p.system.capacities }
           : withMedia(combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
             coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined), p, MEDIA_VISIBILITY[c]),
@@ -193,8 +199,10 @@ export function proposeSquadRenewal(
   });
 
   // Con los valores reales, tampoco hay sesgos ni personalidad: el plan de la simulación de club.
+  // Los contratos pesan siempre (dejar ir a uno con contrato cuesta, se vea lo que se vea).
+  const contractWeight = contractWeightOf(decider);
   const plan = planSquads(S, inst.categories, views, market,
-    opts.perfectInformation ? {} : { ...squadPlanParamsOf(decider), signingBias: signingBiasOf(decider, pressure) });
+    opts.perfectInformation ? { contractWeight } : { ...squadPlanParamsOf(decider), signingBias: signingBiasOf(decider, pressure), contractWeight });
 
   const intakeGen = random.fork('intake');
   const intake: Partial<Record<TypeCategory, IClubPlayer[]>> = {};
@@ -214,11 +222,31 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
     if (c === 'S') continue;
     for (const id of teamOf(inst, c)!.squad.memberIds) if (world.homegrownOf(id) === undefined) world.markHomegrown(id, inst.id);
   }
+  // Los que se van: se paga lo que les queda de contrato (los que se retiran, no).
+  let contractCost = 0, releasedUnderContract = 0;
+  for (const id of a.plan.released) {
+    const c = world.playerContract(id);
+    if (c && c.institutionId === inst.id && c.until > world.currentSeason) releasedUnderContract++;
+    contractCost += world.endPlayerContract(id, inst.id);
+  }
+  for (const id of a.plan.retired) world.endPlayerContract(id, inst.id, true);
   for (const c of inst.categories) {
     const team = teamOf(inst, c)!;
     for (const id of [...team.squad.memberIds]) team.squad.removeMember(id);
   }
   for (const [id, { category }] of a.plan.assignment) teamOf(inst, category)!.squad.addMember(a.players.get(id)!);
+  // Los de la primera sin contrato vigente firman uno (los nuevos, los que suben, a los que se les venció).
+  const b = world.getEconomy(inst.id);
+  const squadSpend = b?.budget ? b.budget.total * b.budget.shares.squad : b?.lastRevenue !== undefined ? 0.6 * b.lastRevenue : undefined;
+  const seniorSlots = teamOf(inst, 'S')?.squad.memberIds.length ?? 0;
+  const goal = world.projectOf(inst.id)?.goal;
+  for (const [id, { category }] of a.plan.assignment) {
+    if (category !== 'S') continue;
+    const c = world.playerContract(id);
+    if (c && c.institutionId === inst.id && c.until >= a.season) continue;
+    const age = a.players.get(id)!.ageAt(start) ?? 26;
+    world.signPlayer(id, { institutionId: inst.id, from: a.season, until: a.season - 1 + playerContractLength(age, goal), salary: playerSalary(squadSpend, seniorSlots) });
+  }
   let intake = 0;
   for (const [c, kids] of Object.entries(a.intake) as [TypeCategory, IClubPlayer[]][]) {
     for (const p of kids) { teamOf(inst, c)!.squad.addMember(p); world.markHomegrown(p.id, inst.id); intake++; }
@@ -232,6 +260,7 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
     seniorMeanAge: senior.length ? senior.reduce((s, p) => s + (p.ageAt(start) ?? 0), 0) / senior.length : NaN,
     homegrownInSenior: senior.filter((p) => world.homegrownOf(p.id) === inst.id).length,
     marketLevel: a.marketLevel as number, academyLevel: a.academyLevel as number,
+    releasedUnderContract, contractCost,
   });
 }
 

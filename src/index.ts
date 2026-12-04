@@ -104,6 +104,7 @@ export {
   practicesCost, affordablePractices,
 } from './World/Management/practices';
 export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
+export { PLAYER_CONTRACTS, playerContractLength, contractWeightOf, playerSalary, releaseCost, type IPlayerContract } from './World/Management/PlayerContracts';
 export {
   COACH_MARKET, COACH_DISMISSAL, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
   positionValue, coachSalary, updateCoachEvaluation, attributedSurprise, projectPlanOf, projectExpectation, dismissalThreshold, expectedPerformance,
