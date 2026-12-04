@@ -94,10 +94,11 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   ciudad, más lenta con poca estabilidad; baja si el techo baja. Seis prácticas
   genéricas con la parte de las instituciones del país que adoptó cada una y una
   madurez pesada por deporte. Avanza con el país al cerrar la temporada. Con el primer
-  país desde 1900 (atractivo 0.3, popularidad inicial 0.02), llega a la mitad del techo
-  hacia 1940–1950 y a casi todo hacia 1990–2000 en las cuatro semillas medidas. El perfil
+  país desde 2180 (atractivo 0.3, popularidad inicial 0.02, sin moda ni eventos), llega a
+  la mitad del techo hacia 2220–2230 y a casi todo hacia 2270–2280 en las cuatro semillas
+  medidas. El perfil
   por deporte hoy es uno por defecto en jl-sprt; los de cada deporte van en match.
-  Después, mirando hasta 2300: competencia entre los deportes del país, moda y eventos del
+  Después, mirando 400 años: competencia entre los deportes del país, moda y eventos del
   deporte (la popularidad ya no se congela); en el país, natalidad debajo del reemplazo,
   inmigración hacia los ricos, IDH mitad relativo a la frontera, salud separada (marca la
   mortalidad) y memoria de la natalidad (`MUNDO_EXTERIOR.md` §5).

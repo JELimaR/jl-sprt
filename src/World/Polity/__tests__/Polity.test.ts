@@ -7,7 +7,7 @@ const CSV = join(__dirname, "../../../../data/polities/polity-01/municipalities.
 const reference = () => parseMunicipalitiesCsv(readFileSync(CSV, "utf8"));
 const start = () => backcastMunicipalities(reference(), { totalPopulation: 2.4e6, urbanShare: 0.4 });
 const polity = (seed: string, events = true) =>
-  new Polity(start(), { id: "p1", name: "P1", seed, startYear: 1900, events });
+  new Polity(start(), { id: "p1", name: "P1", seed, startYear: 2180, events });
 
 describe("Polity: datos", () => {
   it("lee el CSV del primer país", () => {
@@ -29,8 +29,8 @@ describe("Polity: datos", () => {
 
 describe("Polity: historia", () => {
   it("es determinista con la misma semilla", () => {
-    const a = polity("x"); a.runUntil(1960);
-    const b = polity("x"); b.runUntil(1960);
+    const a = polity("x"); a.runUntil(2240);
+    const b = polity("x"); b.runUntil(2240);
     expect(a.history).toEqual(b.history);
     expect(a.eventLog).toEqual(b.eventLog);
   });
@@ -38,7 +38,7 @@ describe("Polity: historia", () => {
   it("los indicadores quedan en rango durante 120 años, en varias semillas", () => {
     for (const seed of ["a", "b", "c", "d"]) {
       const p = polity(seed);
-      p.runUntil(2020);
+      p.runUntil(2300);
       for (const h of p.history) {
         expect(h.gini).toBeGreaterThanOrEqual(0.2);
         expect(h.gini).toBeLessThanOrEqual(0.7);
@@ -63,10 +63,10 @@ describe("Polity: historia", () => {
     }
   });
 
-  it("a largo plazo (hasta 2300) no explota ni se vacía, y el ingreso relativo queda acotado", () => {
+  it("a largo plazo (280 años más) no explota ni se vacía, y el ingreso relativo queda acotado", () => {
     for (const seed of ["p1", "a", "b", "i"]) {
       const p = polity(seed);
-      p.runUntil(2300);
+      p.runUntil(2580);
       const pops = p.history.map((h) => h.population);
       const peak = Math.max(...pops);
       expect(pops[pops.length - 1]).toBeGreaterThan(peak * 0.4);
@@ -79,9 +79,17 @@ describe("Polity: historia", () => {
     }
   });
 
+  it("la etiqueta del año no cambia la historia", () => {
+    const a = new Polity(start(), { id: "p1", name: "P1", seed: "x", startYear: 1900 });
+    const b = new Polity(start(), { id: "p1", name: "P1", seed: "x", startYear: 2180 });
+    a.runUntil(1960); b.runUntil(2240);
+    expect(a.history.map((h) => h.population)).toEqual(b.history.map((h) => h.population));
+    expect(a.eventLog.map((e) => e.type)).toEqual(b.eventLog.map((e) => e.type));
+  });
+
   it("la natalidad que bajó no vuelve a subir mucho aunque el IDH caiga", () => {
     const p = polity("i");
-    p.runUntil(2300);
+    p.runUntil(2580);
     let minBirth = Infinity;
     for (const h of p.history) {
       minBirth = Math.min(minBirth, h.birthRate);
@@ -91,14 +99,14 @@ describe("Polity: historia", () => {
 
   it("sin eventos no hay bisagras y el régimen queda en la base", () => {
     const p = polity("x", false);
-    p.runUntil(1950);
+    p.runUntil(2230);
     expect(p.eventLog).toHaveLength(0);
     expect(p.regime().trendGrowth).toBeCloseTo(0.008, 12);
   });
 
   it("los eventos corren las tendencias y el corrimiento se desvanece", () => {
     const p = polity("x");
-    p.runUntil(2020);
+    p.runUntil(2300);
     expect(p.eventLog.length).toBeGreaterThan(3);
     const moved = p.history.some(h => Math.abs(h.regime.centralization - Math.tanh(0.2)) > 0.1);
     expect(moved).toBe(true);

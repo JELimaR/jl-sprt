@@ -96,43 +96,48 @@ simulación sigue su propio camino: no vuelve al CSV.
 
 ## 5. Lo medido
 
-El primer país desde 1900 con 2,4 M de habitantes y 40 % urbano, ingreso 3 (frontera
-10, que crece 1,5 % por año). Los parámetros se fijaron a ojo para que el resultado se
-parezca en orden de magnitud a la historia de países reales; no hay datos con que
-calibrarlos.
+El escenario de referencia: "hoy" es **2300** (el CSV) y la historia empieza en **2180**
+con 2,4 M de habitantes y 40 % urbano, ingreso 3 (frontera 10, que crece 1,5 % por año).
+El modelo no depende de la etiqueta del año: el azar de cada año se deriva de los años
+transcurridos desde el inicio, así que empezar en 1900 o en 2180 da la misma historia.
+Los parámetros se fijaron a ojo para que el resultado se parezca en orden de magnitud a
+la historia de países reales; no hay datos con que calibrarlos.
 
-**Hasta 2020, 12 semillas:**
+**De 2180 a 2300, 12 semillas:**
 
 | Semilla | Población | Urbana | Primacía | Ingreso | Gini | IDH | Estabilidad | Eventos |
 |---|---|---|---|---|---|---|---|---|
-| p1 | 14,3 M | 0.94 | 0.07 | 27.4 | 0.42 | 0.54 | 0.50 | 18 |
-| a | 10,6 M | 0.85 | 0.11 | 20.4 | 0.45 | 0.50 | 0.29 | 16 |
-| b | 11,2 M | 0.86 | 0.17 | 69.2 | 0.41 | 0.87 | 0.78 | 14 |
-| c | 15,7 M | 0.95 | 0.07 | 18.4 | 0.37 | 0.43 | 0.76 | 20 |
-| d | 16,0 M | 0.95 | 0.09 | 29.5 | 0.41 | 0.54 | 0.65 | 12 |
-| e | 14,7 M | 0.92 | 0.11 | 40.8 | 0.38 | 0.67 | 0.73 | 13 |
-| f | 10,3 M | 0.85 | 0.12 | 50.2 | 0.42 | 0.81 | 0.69 | 11 |
-| g | 9,7 M | 0.83 | 0.11 | 53.5 | 0.37 | 0.87 | 0.66 | 12 |
-| h | 9,5 M | 0.87 | 0.07 | 38.0 | 0.38 | 0.72 | 0.60 | 17 |
-| i | 7,6 M | 0.78 | 0.16 | 26.7 | 0.42 | 0.63 | 0.19 | 18 |
-| j | 10,6 M | 0.87 | 0.15 | 59.2 | 0.31 | 0.91 | 0.77 | 18 |
-| k | 11,4 M | 0.87 | 0.13 | 33.2 | 0.40 | 0.63 | 0.69 | 8 |
+| p1 | 10,9 M | 0.90 | 0.07 | 20.0 | 0.44 | 0.48 | 0.48 | 18 |
+| a | 16,1 M | 0.96 | 0.07 | 16.3 | 0.39 | 0.42 | 0.57 | 18 |
+| b | 13,9 M | 0.92 | 0.10 | 33.2 | 0.42 | 0.55 | 0.63 | 15 |
+| c | 17,3 M | 0.96 | 0.07 | 14.9 | 0.44 | 0.37 | 0.55 | 16 |
+| d | 9,5 M | 0.85 | 0.09 | 52.5 | 0.44 | 0.84 | 0.36 | 24 |
+| e | 13,0 M | 0.91 | 0.09 | 39.0 | 0.42 | 0.67 | 0.67 | 15 |
+| f | 15,5 M | 0.95 | 0.07 | 26.9 | 0.39 | 0.53 | 0.63 | 12 |
+| g | 20,1 M | 0.97 | 0.06 | 16.7 | 0.41 | 0.38 | 0.60 | 14 |
+| h | 10,4 M | 0.87 | 0.07 | 38.7 | 0.37 | 0.70 | 0.70 | 10 |
+| i | 12,4 M | 0.88 | 0.13 | 69.6 | 0.44 | 0.87 | 0.70 | 18 |
+| j | 11,5 M | 0.88 | 0.12 | 30.8 | 0.42 | 0.59 | 0.61 | 14 |
+| k | 12,2 M | 0.88 | 0.16 | 59.1 | 0.41 | 0.81 | 0.69 | 23 |
 
-Referencia del CSV: 8,9 M, 86 % urbana, primacía 0.17. La población final depende del
-escenario: para que el país "de hoy" se parezca al CSV, se empieza con menos gente.
+Referencia del CSV: 8,9 M, 86 % urbana, primacía 0.17. Los países que quedan más pobres
+(ingreso 15–17) crecen más, porque su natalidad baja más tarde. La población final
+depende del escenario: para que el país de 2300 se parezca al CSV, se empieza con menos
+gente.
 
-La semilla p1, década a década: la mortalidad baja de 25 a 8 ‰ entre 1910 y 1980; la
-natalidad sigue en 38–44 ‰ hasta 1960 y baja a 13 ‰ en 2020. Por eso la población se
-multiplica por seis. En los años 20 se encadenan crisis económica, quiebre institucional,
-conflicto armado y epidemia (la estabilidad cae a 0.19 en 1930 y la centralización sube
-a 0.69); en los 50 y 60, dos reformas descentralizadoras y una social bajan la
-centralización a −0.19.
+La semilla p1, década a década: la mortalidad baja de 26 a 8 ‰ entre 2190 y 2250; la
+natalidad sigue en 42–45 ‰ hasta 2210 y baja a 16 ‰ en 2300. La población se multiplica
+por 4,5. Es un país inestable: crisis y quiebres institucionales en 2218, 2248–2249 y
+2263–2265, y un conflicto armado en 2270 (la estabilidad cae a 0.02, se va el 1,4 % de la
+población en un año y la centralización sube a 0.61); después, dos reformas
+descentralizadoras (2273, 2291) la bajan a −0.09.
 
-**Hasta 2300 (cuatro semillas):** el país no se estanca ni explota. Los eventos siguen
-(42 a 55 en 400 años) y mueven la estabilidad, la desigualdad y la centralización. La
-población de los países ricos queda estable o baja despacio (natalidad 8 ‰, mortalidad
-11 ‰, compensada en parte por la inmigración): en 2280, entre 5,6 y 14 M. El ingreso
-relativo queda entre 0.7 y 1.2.
+**280 años más (hasta 2580, cuatro semillas):** el país no se estanca ni explota. Hay
+entre 42 y 61 eventos en 400 años, que siguen moviendo la estabilidad, la desigualdad y
+la centralización. La población de los países ricos queda estable o baja despacio
+(natalidad 8 ‰, mortalidad 11 ‰, compensada en parte por la inmigración): en 2560, entre
+9,2 y 15,4 M, con picos de 11,6 a 19,9 M. El ingreso relativo, después de 2300, se mueve
+entre 0.27 y 1.23.
 
 **Lo que se corrigió al medir:**
 - Primera versión: la población se multiplicaba por 10 (el IDH subía muy lento y la
@@ -140,7 +145,7 @@ relativo queda entre 0.7 y 1.2.
   se sumaban sin techo). Se agregó un IDH que sigue más al ingreso, menos fecundidad
   urbana, freno por encima de la frontera, la centralización saturada (tanh) y la
   congestión por parte del país.
-- Mirando hasta 2300: todo se estancaba después de 2050 (IDH en 0.93, natalidad en el
+- Mirando 400 años: todo se estancaba unos 150 años después del inicio (IDH en 0.93, natalidad en el
   piso de 12 ‰) y un país que quedaba atrás tenía IDH de rico porque la frontera crecía.
   Se agregó la natalidad debajo del reemplazo, la inmigración hacia los ricos, el IDH
   mitad relativo, la salud separada del IDH (la mortalidad de los pobres cae con la

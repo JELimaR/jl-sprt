@@ -63,9 +63,10 @@ estar maduro y otro recién nacido.
   deporte es grande), llegada a un medio masivo (1 %, idem) y pérdida del interés de los
   jóvenes (1,2 %). Golpean la moda y se desvanecen con ella (vida media ≈ 14 años).
 
-Con tres deportes en el primer país hasta 2300 (atractivos 0.45, 0.3 y 0.25), ninguno se
-congela: desde 2000, la popularidad de cada uno se mueve entre ±26 y ±62 % alrededor de
-su media, y el líder cambia en dos de cuatro semillas (en una, seis veces).
+Con tres deportes en el primer país de 2180 a 2580 (atractivos 0.45, 0.3 y 0.25),
+ninguno se congela: desde 2280, la popularidad de cada uno se mueve entre ±23 y ±57 %
+alrededor de su media, y el deporte más seguido cambia en tres de cuatro semillas (en
+una, cuatro veces).
 
 **Cómo avanza (endógeno, sin guion):** una práctica **aparece** en alguna institución
 (por una persona innovadora y con recursos, con una probabilidad que crece con la

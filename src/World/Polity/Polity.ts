@@ -132,6 +132,8 @@ export class Polity {
   private readonly _localTaste: number[];
 
   private _year: number;
+  /** Año de inicio: el azar de cada año se deriva de los años transcurridos, no de la etiqueta. */
+  private readonly _startYear: number;
   private _potential: number;
   private _gap = 0;
   private _income: number;
@@ -163,6 +165,7 @@ export class Polity {
     this._baseline = { ...DEFAULT_REGIME, ...opts.regime };
     this._events = opts.events ?? true;
     this._year = opts.startYear;
+    this._startYear = opts.startYear;
     this._income = this._potential = opts.incomePerCapita ?? 3;
     this._frontier = opts.frontierIncome ?? 10;
     this._frontierGrowth = opts.frontierGrowth ?? 0.015;
@@ -232,7 +235,7 @@ export class Polity {
   /** Avanza un año. */
   step(): IPolityIndicators {
     const year = ++this._year;
-    const rnd = this._rng.fork(`year-${year}`);
+    const rnd = this._rng.fork(`year-${year - this._startYear}`);
     const r = rnd.next;
 
     // 1. Eventos bisagra.

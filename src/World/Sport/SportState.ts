@@ -120,6 +120,8 @@ export class SportState {
   private readonly _adoption: Record<PracticeId, number>;
   private readonly _rng: ReturnType<typeof createRandomSource>;
   private readonly _noise: boolean;
+  /** Primer año avanzado: el azar se deriva de los años transcurridos, no de la etiqueta. */
+  private _baseYear?: number;
   readonly history: ISportStateRecord[] = [];
   readonly eventLog: ISportEventRecord[] = [];
 
@@ -186,7 +188,8 @@ export class SportState {
    */
   step(ind: IPolityIndicators, rivals = 0): ISportStateRecord {
     if (this._noise) {
-      const rnd = this._rng.fork(`year-${ind.year}`);
+      this._baseYear ??= ind.year;
+      const rnd = this._rng.fork(`year-${ind.year - this._baseYear}`);
       const r = rnd.next;
       const z = Math.sqrt(-2 * Math.log(Math.max(r(), 1e-12))) * Math.cos(2 * Math.PI * r());
       this._logFashion = FASHION_PERSISTENCE * this._logFashion + FASHION_NOISE * z;
