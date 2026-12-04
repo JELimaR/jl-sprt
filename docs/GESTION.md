@@ -187,6 +187,62 @@ Dentro de la temporada (menos y más chicas): despedir al entrenador en una cris
 jugadores entre la primera y la reserva (minutos, vuelta de una lesión), el mercado de
 mitad de temporada si la época y el deporte lo tienen.
 
+### 6.1 Planteles de todas las categorías (hecho, paso 6)
+
+Código: `src/World/Management/Squads.ts` (el plan, genérico) y `squadRenewal.ts` (en el
+mundo); lo propio de cada deporte (puestos, valoración por puesto, generación) lo aporta
+jl-sprt-match (`CLUB_SPORTS`). Es la lógica de la simulación de club de match llevada al
+dominio, con una diferencia de fondo: **se decide con lo que se estima**.
+
+- **Quién y cómo estima:** el cuerpo técnico de cada categoría observa a los suyos (core
+  `observe`, con su calidad de información y sus sesgos); el de la primera, a los
+  candidatos del mercado (con su calidad de scouting, acotada por la época). Quien decide
+  lo deportivo (el director deportivo o, sin él, el presidente) suma su propia mirada con
+  su ruido (12 − 0.1·evaluación) y sus sesgos por familia y edad; las dos se combinan
+  por la inversa de las varianzas. Lo constitutivo (la altura) se ve sin error.
+- **El orden** (como en la simulación de club): retiros a los 37 y cada juvenil a la
+  categoría de su edad; la primera por puestos entre los que estaban, toda la cantera y el
+  mercado, con ventaja de 1 punto para los que estaban y los de la casa más el sesgo de
+  origen de quien decide; cada categoría, de la reserva a la menor, con los de su edad y
+  los más chicos que la superen por 2 puntos, y la reserva con su cupo de mayores; las
+  vacantes, con chicos nuevos; los que no tienen lugar, libres (o retirados desde los 33).
+- **Mercado** (hasta la etapa 3, se genera cada temporada): nivel base 45, +4 por cada vez
+  que se duplica el gasto en plantel respecto de la mediana del deporte en el país (±8).
+  Candidatos por puesto según el alcance del scouting: la ciudad, uno cada dos puestos;
+  el país, uno; el continente, dos; el mundo, tres.
+- **Cantera:** nivel base 44, +3 por duplicación del gasto en cantera (±6), con la época
+  de formación del país.
+- **En el mundo:** la acción `renew-squads` la aplica; `SQUAD_RENEWAL_DECIDER` la propone
+  para cada institución (`combineDeciders` lo junta con otros). Lo que deja cada
+  renovación queda en `squadLog`. El mundo pone al día (entrenamiento, maduración) a los
+  equipos de las instituciones con dirigencia al abrir y al cerrar cada temporada: si no,
+  un equipo solo avanzaba al jugar y las formativas sin torneo no entrenaban.
+
+**Lo medido** (handball, una institución con todas sus categorías, época moderna, sin
+liga: solo entrenan; temporadas 11 a 30, 3 semillas; el presidente decide y se le fija
+la capacidad de evaluar):
+
+| Quien decide | Nivel real de la primera | De la cantera en la primera | Debuts | Fichajes | Libres | Edad media |
+|---|---|---|---|---|---|---|
+| Evaluación 20 | 54.0 | 8.6 de 16 | 2.8 | 2.4 | 13.6 | 27.9 |
+| Evaluación 50 | 54.1 | 7.8 | 2.2 | 2.3 | 13.7 | 27.9 |
+| Evaluación 85 | 54.3 | 7.1 | 1.3 | 2.2 | 13.6 | 27.9 |
+| Con los valores reales | 55.0 | 13.3 | 1.3 | 0.7 | 11.6 | 29.2 |
+
+- Contra la simulación de club de match (handball, con liga): primera 53.5, 7–8 de la
+  cantera, 1.1–1.8 debuts y 1.1–1.7 fichajes por temporada, edad 28. Los órdenes coinciden.
+- Estimar cuesta: la primera queda 0.7 a 1 punto por debajo de la que se arma con los
+  valores reales, y el que evalúa mejor recupera poco (+0.3 de 20 a 85).
+- **La maldición del ganador:** con estimaciones, se ficha unas tres veces más. De muchos
+  candidatos se elige a los que se estima mejor, y esos son, en promedio, los
+  sobrestimados. Con los valores reales se ve que el mercado (45) rinde menos que la
+  cantera formada y se ficha poco.
+- El que evalúa peor rota más: más debuts (un juvenil sobrestimado sube y después baja).
+- Los primeros años no cuentan: los planteles iniciales sesgan la primera década.
+
+Falta: dentro de la temporada, la reserva como lugar para sumar minutos y la fuente
+cuando faltan jugadores en la primera; y la medición con liga (paso 8).
+
 ---
 
 ## 7. Economía

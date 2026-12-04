@@ -140,6 +140,16 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   mitad de los ingresos; montos también en ingresos por habitante del país. Medido de
   2180 a 2300: nadie quiebra ni acumula sin límite; la concentración de títulos depende
   de cuánto pese el presupuesto en la cancha (pasos 6 y 7).
+- **Paso 6, hecho: planteles de todas las categorías** (`src/World/Management/Squads.ts`,
+  `squadRenewal.ts`; `GESTION.md` §6.1). La lógica de la simulación de club en el
+  dominio, decidiendo con lo que estiman el cuerpo técnico de cada categoría y quien
+  decide lo deportivo (con su ruido y sus sesgos). El mercado (generado hasta la etapa 3)
+  mejora con el gasto en plantel y tiene más candidatos con más alcance de scouting; la
+  cantera mejora con el gasto en cantera y sigue la época de formación. El mundo pone al
+  día a los equipos de las instituciones con dirigencia al abrir y cerrar cada temporada.
+  Medido en handball: la primera queda 0.7–1 punto debajo de la armada con los valores
+  reales; con estimaciones se ficha tres veces más (maldición del ganador). Falta: la
+  reserva dentro de la temporada.
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.
