@@ -17,7 +17,7 @@ import {
   IInstitutionDecider, IInstitutionManagement, IManagementAction, IManagementRecord, ManagementActionHandler,
   PASSIVE_DECIDER, SeasonPhase,
 } from "./Management/SeasonDecision";
-import { DirectorRole, IDirector, IDirectorTenure, sportingDecisionMaker } from "./Management/Directors";
+import { DirectorRole, IDirector, IDirectorTenure, learnFromSeason, sportingDecisionMaker } from "./Management/Directors";
 import {
   BUDGET_ITEMS, BudgetItem, DEFAULT_BUDGET_SHARES, IEconomyEntry, IEconomyRecord, IInstitutionEconomyState, IReputation,
   attraction, runSeasonEconomy, spendingLimit,
@@ -1157,6 +1157,8 @@ export class SportWorld {
     const results = this.seasonResults();
     this.evaluateCoaches(results);
     this.observePlayers(results);
+    // Lo que ven corrige sus sesgos al estimar (menos al terco).
+    for (const m of this._management.values()) for (const d of new Set([m.president, m.sportingDirector].filter((x): x is IDirector => !!x))) learnFromSeason(d);
     this.closeAmbience(results);
     this.closeEconomy(results);
     this._phase = 'closed';

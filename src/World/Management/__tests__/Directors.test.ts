@@ -127,3 +127,24 @@ describe("dirigencia en el mundo", () => {
     expect([t.from, t.to]).toEqual([2201, 2201]);
   });
 });
+
+describe("terquedad y lealtad", () => {
+  it("el que no es terco corrige sus sesgos al estimar; el terco, no; el origen es preferencia y queda", async () => {
+    const { drawDirector, learnFromSeason, ownEyeTrust } = await import("../Directors");
+    const { createRandomSource } = await import("jl-sprt-core");
+    const make = (commitment: number) => {
+      const d = drawDirector(createRandomSource("t"), { id: "t", level: 50, season: 2200 });
+      d.personality.commitment = commitment;
+      d.judgment.familyBias.technical = 4; d.judgment.ageBias = 0.4; d.judgment.originBias = 3;
+      for (let k = 0; k < 10; k++) learnFromSeason(d);
+      return d;
+    };
+    const open = make(0), stubborn = make(1);
+    expect(open.judgment.familyBias.technical).toBeLessThan(1);
+    expect(stubborn.judgment.familyBias.technical).toBe(4);
+    expect(stubborn.judgment.ageBias).toBe(0.4);
+    expect(open.judgment.originBias).toBe(3);
+    expect(ownEyeTrust(stubborn)).toBeCloseTo(4);
+    expect(ownEyeTrust(open)).toBeCloseTo(0.25);
+  });
+});

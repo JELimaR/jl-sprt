@@ -168,7 +168,7 @@ export function proposeCoachDecisions(
       if (!opts.perfectInformation) {
         // Si cumplió, se lo renueva salvo que alguien parezca claramente mejor; en las demás
         // categorías (sin resultados que evaluar), el que está tiene una ventaja fija.
-        value += COACH_MARKET.continuity * d.personality.commitment;
+        value += COACH_MARKET.continuity * d.personality.loyalty;
         const satisfied = c === 'S' && tenure.evaluation > -0.5 * dismissalThreshold(d, { project: project?.coachId === tenure.personId, pressure, remainingSeasons: 0 });
         value += c === 'S' ? (satisfied ? COACH_MARKET.upgradeMargin : 0) : COACH_MARKET.statusQuo;
       }

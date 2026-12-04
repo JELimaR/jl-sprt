@@ -1,7 +1,7 @@
 import { isOverAge, overAgeQuota, youthCategoryOf, selectByTemplate, missingSlots } from "jl-sprt-match";
 import type { IClubPlayer, IClubSport } from "jl-sprt-match";
 import { CATEGORIES, type TypeCategory } from "jl-sprt-core";
-import { estimateCapacity, type IDirector, type PlayerFamily } from "./Directors";
+import { estimateCapacity, ownEyeTrust, type IDirector, type PlayerFamily } from "./Directors";
 
 /**
  * Planteles de todas las categorías de una institución (plan SPORTS_MANAGEMENT etapa 1,
@@ -104,13 +104,13 @@ export function estimatedView(v: ISquadPlayerView): IClubPlayer {
 const YOUTH_DESC = CATEGORIES.filter((c) => c !== 'S'); // S23 … S13
 
 /**
- * Lo que la personalidad y el juicio de quien decide ponen en el plan: el compromiso con lo
- * que ya tiene (continuidad: 0 a 2 puntos, 1 con compromiso 0.5), su sesgo de origen y su
+ * Lo que la personalidad y el juicio de quien decide ponen en el plan: la lealtad con lo
+ * que ya tiene (continuidad: 0 a 2 puntos, 1 con lealtad 0.5), su sesgo de origen y su
  * aversión al riesgo (preferencia por los veteranos: ±2 puntos en los extremos).
  */
 export function squadPlanParamsOf(d: IDirector): Partial<ISquadPlanParams> {
   return {
-    continuityBonus: 2 * d.personality.commitment,
+    continuityBonus: 2 * d.personality.loyalty,
     originBias: d.judgment.originBias,
     veteranBias: 4 * (d.personality.riskAversion - 0.5),
     // Sabe cuánto se equivoca quien sabe evaluar: el que no, confía en lo que ve.
@@ -207,7 +207,7 @@ export function combinedEstimate(
     if (!family) { out[k] = real[k]; continue; }
     const d = estimateCapacity(director, { value: real[k], family, age, homegrown }, random);
     if (!coach || coach.estimate[k] === undefined) { out[k] = Math.max(0, d); continue; }
-    const wc = 1 / Math.max(coach.spread, 0.5) ** 2, wd = 1 / sdD ** 2;
+    const wc = 1 / Math.max(coach.spread, 0.5) ** 2, wd = ownEyeTrust(director) / sdD ** 2;
     out[k] = Math.max(0, (wc * coach.estimate[k] + wd * d) / (wc + wd));
   }
   return out;

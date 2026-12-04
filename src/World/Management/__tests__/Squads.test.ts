@@ -39,7 +39,7 @@ describe("plan de planteles (con lo que se estima)", () => {
 
   it("la personalidad de quien decide entra en el plan: continuidad, origen, veteranos", () => {
     const d = drawDirector(createRandomSource("x"), { id: "x", level: 50, season: 2200 });
-    d.personality.commitment = 1; d.personality.riskAversion = 1; d.judgment.originBias = 3;
+    d.personality.loyalty = 1; d.personality.riskAversion = 1; d.judgment.originBias = 3;
     d.capacities.playerEvaluation = 80;
     expect(squadPlanParamsOf(d)).toEqual({ continuityBonus: 2, originBias: 3, veteranBias: 2, uncertaintyAversion: 0.8 });
     // Un veterano y un juvenil iguales en lo estimado: el averso al riesgo elige al veterano.

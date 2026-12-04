@@ -1,5 +1,5 @@
 import type { IDirector, PlayerFamily } from "./Directors";
-import { evaluationNoise, judgmentBias } from "./Directors";
+import { evaluationNoise, judgmentBias, ownEyeTrust } from "./Directors";
 import type { TypeCategory } from "jl-sprt-core";
 
 /**
@@ -136,10 +136,12 @@ export function updateBelief(
     let y = o.real[k] + judgmentBias(d, { family, age: o.age, homegrown: o.homegrown }) + bias + sdMatch * gauss(random);
     let tauY = tauD;
     // Lo que le informa el cuerpo técnico.
+    // Lo que le informa el cuerpo técnico (el terco confía más en su ojo: pesa su mirada de más).
     const c = o.coach?.estimate[k];
     if (c !== undefined) {
       const tauC = 1 / Math.max(o.coach!.spread, 0.5) ** 2;
-      y = (tauY * y + tauC * c) / (tauY + tauC);
+      const trust = ownEyeTrust(d);
+      y = (trust * tauY * y + tauC * c) / (trust * tauY + tauC);
       tauY += tauC;
     }
     const pm = prior?.mean[k];

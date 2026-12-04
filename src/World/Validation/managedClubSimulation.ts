@@ -53,6 +53,8 @@ export interface IManagedClubOptions {
   decider: 'perfect' | {
     evaluation?: number;
     commitment?: number;
+    loyalty?: number;
+    ageBias?: number;
     riskAversion?: number;
     originBias?: number;
     /** Sesgo por familia (puntos a todas las familias). */
@@ -101,6 +103,8 @@ function clubDirector(seed: string, season: number, d: IManagedClubOptions['deci
   if (d === 'perfect') return dir;
   if (d.evaluation !== undefined) dir.capacities.playerEvaluation = d.evaluation;
   if (d.commitment !== undefined) dir.personality.commitment = d.commitment;
+  if (d.loyalty !== undefined) dir.personality.loyalty = d.loyalty;
+  if (d.ageBias !== undefined) dir.judgment.ageBias = d.ageBias;
   if (d.riskAversion !== undefined) dir.personality.riskAversion = d.riskAversion;
   if (d.patience !== undefined) dir.personality.patience = d.patience;
   if (d.mediaSusceptibility !== undefined) dir.judgment.mediaSusceptibility = d.mediaSusceptibility;
