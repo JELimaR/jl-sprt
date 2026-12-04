@@ -222,6 +222,11 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
   para quien más gasta) y renueva o contrata; el contrato dura según su paciencia. Estima a
   los entrenadores con el ruido de su capacidad de evaluar y, al de la primera, con la fama
   que le dan los medios. Un cuerpo técnico nuevo no sabe nada del plantel ni de los rivales.
+  Medido en handball (el club elige y las rivales tienen entrenadores fijos de nivel 50):
+  la dirigencia hábil saca 59 % de los puntos y la terca 55 %, la hábil queda arriba en las
+  tres semillas (con valores reales, 67 %; con entrenadores fijos, 49 %). El principal casi
+  no pesa en la formación. Falta: que los buenos entrenadores se vayan a instituciones más
+  grandes (hoy, en las formativas, se acumula el mejor que pasó).
 - **Paso 2: evaluación y despido.** Una expectativa de la temporada (lo que se estimaba del
   plantel), el resultado contra ella con la memoria de quien decide (`recency`), la
   paciencia y la presión del ambiente; despedir antes de que venza el contrato, también

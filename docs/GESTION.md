@@ -371,6 +371,57 @@ la capacidad de evaluar):
 Falta: dentro de la temporada, la reserva como lugar para sumar minutos y la fuente
 cuando faltan jugadores en la primera; y la medición con liga (paso 8).
 
+
+### 6.2 Entrenadores (hecho, etapa 2 paso 1)
+
+`src/World/Management/Coaches.ts`, `coachDecider.ts` (decisor `COACH_DECIDER`); jl-sprt-match
+`createCoachingStaff`.
+
+- **Personas:** cada entrenador principal es una persona del mundo con un nivel; su perfil
+  (capacidades, atención, juicio) y su estilo salen de su id, así es el mismo en cualquier
+  institución. Lo que vale es la media de sus capacidades. Al crear la dirigencia, los
+  entrenadores que ya están quedan registrados con contratos escalonados (1 a 3
+  temporadas).
+- **Mercado** (generado hasta la etapa 3): 4 candidatos para la primera, 3 para la
+  reserva y 2 para cada formativa, con nivel N(base, 8²); la base es 50, 46 y 42, y sube
+  3 puntos por cada vez que se duplica el gasto en plantel respecto de la mediana del país
+  (±6).
+- **Decidir:** cuando vence un contrato o el entrenador cumple 70, quien decide lo deportivo
+  estima al que está (lo conoce: ruido × 0.6) más 2·compromiso puntos de continuidad, y a
+  cada candidato con el ruido de su capacidad de evaluar; al de la primera le suma la
+  fama que le dan los medios (§5.1). Se queda con el mejor estimado. El contrato dura
+  1 + 2·paciencia temporadas (1 a 3).
+- **Cambiar de entrenador** es cambiar de cuerpo técnico (`replaceStaff` del core): el nuevo
+  no sabe nada del plantel ni de los rivales y trae su estilo.
+
+**Medido** (handball, simulación de club del §8.1 con el club eligiendo a sus entrenadores
+y las rivales con entrenadores fijos de nivel 50; 3 semillas, temporadas 11–30):
+
+| Quien decide | Entrenador de la primera | De las formativas | Cambios por temporada | Nivel de la primera | Puntos |
+|---|---|---|---|---|---|
+| Valores reales | 67.6 | 61.0 | 0.6 | 54.7 | 67 % |
+| Hábil (evaluación 85) | 65.9 | 59.6 | 0.8 | 54.0 | 59 % |
+| Realista (50) | 65.0 | 57.5 | 1.1 | 53.7 | 56 % |
+| Terca (30, compromiso 0.95) | 64.7 | 55.8 | 1.3 | 53.8 | 55 % |
+| Entrenadores fijos (50) | 50 | 50 | 0 | 53.4 | 49 % |
+
+- **Ahora la dirección se nota:** la hábil saca 59 % de los puntos y la terca 55 %, y la
+  hábil queda arriba en las tres semillas (con los planteles solos, §8.1, no había
+  diferencia que se repitiera). El entrenador pesa sobre todo en los partidos: 15 puntos
+  más de entrenador valen unos 7 puntos porcentuales en la tabla.
+- **Casi no pesa en la formación:** con entrenadores de 57–61 en las formativas en lugar de
+  50, los niveles de cada categoría son prácticamente los mismos (±0.3). En el core, lo que
+  forma es sobre todo el entrenamiento (`teachingSkill`, el asistente, las instalaciones);
+  el principal aporta poco. Queda para el paso 3 (ayudantes).
+- **El terco cambia más de lo que se esperaba** (1.3 por temporada, aunque se aferra al que
+  está): evalúa mal, y entre candidatos con mucho ruido alguno siempre parece mejor
+  (maldición del ganador, como con los jugadores).
+- **Lo que no se parece a lo real:** los entrenadores de las formativas suben sin techo
+  (61 con valores reales, contra una base de mercado de 42): se queda el mejor que pasó en
+  30 años porque nadie se lo lleva. Falta que los buenos se vayan a instituciones más
+  grandes (mercado de entrenadores entre instituciones) y el despido (paso 2). Los cambios
+  por temporada (0.6–1.3 en seis categorías) todavía no tienen despidos.
+
 ---
 
 ## 7. Economía
