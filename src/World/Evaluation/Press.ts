@@ -64,7 +64,7 @@ export function pressProfile(worldSeed: number | string, polityId: string): IEva
     id: `press-${polityId}`, role: 'journalist', detail: 'overall', skill: a + (b - a) * r(),
     familyBias: { physical: 0, technical: PRESS.flair, cognitive: 0, psychological: 0 },
     ageBias: PRESS.ageBias, originBias: 0, mediaSusceptibility: 0,
-    stubbornness: PRESS.stubbornness, recency: PRESS.recency,
+    stubbornness: PRESS.stubbornness, recency: PRESS.recency, loyalty: 0.5,
   };
 }
 

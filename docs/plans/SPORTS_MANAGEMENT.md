@@ -326,8 +326,10 @@ Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la
   prensa y con la química.
 - *Química (medida):* un grupo afiatado vale como +1.9 puntos de valoración en handball,
   +1.6 en vóley, +2.6 en fútbol y +0.8 en básquet 3x3 (con 1500 partidos: el 3x3 es muy
-  azaroso partido a partido y con 300 no se veía). Valorar el plantel como el entrenador (modelo colectivo con
-  relaciones), en jl-sprt-match y en jl-sprt.
+  azaroso partido a partido y con 300 no se veía). Hecho en jl-sprt: quien decide valora la
+  química de la primera (`Chemistry.ts`). Falta en jl-sprt-match: los entrenadores de
+  handball, fútbol y vóley eligen la formación sin las relaciones (el de 3x3 sí las usa; el
+  de vóley, solo la conexión del armador).
 - *Entrenadores:* calibrar el umbral de despido (en las rivales, los despidos son el 10 %
   de las salidas; en las ligas reales, la mayoría); los entrenadores de las formativas
   siguen altos (61–65); el entrenador casi no pesa en la formación de los jugadores; la
@@ -343,8 +345,8 @@ Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la
   por su nivel real (sin estimar); el asistente no cambia con el estilo del entrenador.
 - *Química:* quien decide arma la primera con lo que vale cada uno por separado; no ve la
   experiencia conjunta ni la compatibilidad de los pares (el core sí: el tiempo juntos
-  realiza la compatibilidad, buena o mala, con techo y olvido). Falta que se perciba (con
-  error y sesgos: el leal la sobrevalora, el impaciente la ignora).
+  realiza la compatibilidad, buena o mala, con techo y olvido). Hecho: se percibe con error
+  y el leal la infla; el impaciente todavía no la ignora; las juveniles no la valoran.
 - *Errores de valoración en los dos sentidos:* el que se ficha suele estar sobrevalorado y
   el que se deja ir, subvalorado (se elige al que mejor pareció y se suelta al que peor
   pareció). Hoy el mercado se genera y nadie más valora a los candidatos; con el mercado
@@ -352,7 +354,7 @@ Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la
   de los demás (comprar al que otros subvaloran, vender al que sobrevaloran). Medirlo ahí.
 - *Evaluación centralizada* (`GESTION.md` §5.2): hechos el directivo y la prensa; falta el
   entrenador como evaluador (hoy, el del core es una fuente), los niveles de detalle
-  (encaje con el entrenador, química, potencial, rivales), la fama de los entrenadores
+  (encaje con el entrenador, potencial, rivales; la química está hecha), la fama de los entrenadores
   (todavía un sorteo) y llevar la clase al core cuando esté probada.
 - *Gobierno:* las dirigencias no cambian nunca (sección siguiente); el liderazgo de quien
   decide todavía no pesa en nada.

@@ -12,6 +12,7 @@ import { MEDIA_VISIBILITY, signingBiasOf } from "./mediaAmbience";
 import { contractWeightOf, offeredContractLength, playerSalary } from "./PlayerContracts";
 import { beliefFromSigning, type DevelopmentTable, type IPlayerBelief } from "./PlayerBeliefs";
 import { pressUpdate, type Press } from "../Evaluation/Press";
+import { chemistryValue } from "../Evaluation/Chemistry";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
 import { estimatedView, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
@@ -198,6 +199,9 @@ export function proposeSquadRenewal(
         player: p, age, category: c, homegrown, wasSenior: c === 'S',
         contractRemaining: contract && contract.institutionId === institutionId ? contract.until - world.currentSeason : undefined,
         uncertainty: RATING_NOISE * (beliefSd(p) ?? combinedSd(spread, coachEst?.[p.id] !== undefined)),
+        // La química con los de la primera (los que juegan con ellos): la real o como la percibe.
+        chemistry: c === 'S' ? (opts.perfectInformation ? chemistryValue(inst.sport, team.squad, p.id)
+          : ev.perceiveChemistry(chemistryValue(inst.sport, team.squad, p.id), est.fork(`chem-${p.id}`).next)) : undefined,
         estimate: opts.perfectInformation ? { ...p.system.capacities }
           : withMedia(believed(p) ?? ev.estimate(p.system.capacities, { age, homegrown }, familyOf, est.fork(`dir-${p.id}`).next,
             coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined), p, MEDIA_VISIBILITY[c]),

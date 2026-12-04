@@ -319,8 +319,16 @@ se combina con lo que le dicen otros (el cuerpo técnico, la prensa) según cuá
   dice poco de él. **La fama** de un jugador es su nota menos lo que vale (4 puntos por
   unidad): ya no es un sorteo, y quien decide la suma según su susceptibilidad como antes
   (§5.1). Los entrenadores siguen con el sorteo.
-- **Sigue:** los niveles de detalle (encaje con el entrenador, química) y el entrenador como
-  evaluador (hoy, el del core es una fuente).
+- **Hecho (paso 3): la química** (`src/World/Evaluation/Chemistry.ts`). Quien decide valora
+  la primera como el entrenador: además de lo que vale cada uno, lo que vale que juegue con
+  los demás. Del modelo colectivo del core sale, por jugador, la parte de la compatibilidad
+  con cada compañero que ya se realizó por el tiempo juntos (lo que se pierde si se va: buena
+  o mala); se pasa a puntos de valoración con lo medido (un grupo afiatado contra el mismo
+  recién armado: handball 1.9, vóley 1.6, fútbol 2.6, 3x3 0.8 puntos). Quien decide la ve
+  con error (según su capacidad de evaluar) y el leal la infla (×0.75 a ×1.25); con
+  información perfecta, la real. Entra en la elección de la primera junto a la continuidad.
+- **Sigue:** los otros niveles de detalle (encaje con el entrenador, potencial, rivales) y
+  el entrenador como evaluador (hoy, el del core es una fuente).
 
 ## 6. Decisiones y cuándo se toman
 

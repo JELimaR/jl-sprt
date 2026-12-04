@@ -45,6 +45,8 @@ export interface IEvaluatorProfile {
   stubbornness: number;
   /** Peso de la última temporada (0–1). */
   recency: number;
+  /** Lealtad (0–1): apego a lo suyo; sobrevalora la química de los suyos. */
+  loyalty: number;
 }
 
 /** Lo que otro le informa de un jugador: su estimación por capacidad y su desvío. */
@@ -64,6 +66,8 @@ export interface ICapacityObservation {
 }
 
 export const EVALUATION = {
+  /** Error de lo que percibe de la química de un jugador (puntos), con capacidad 0 (con 100, nada). */
+  chemistryNoise: 1,
   /** Cuánto corrige por temporada sus sesgos al estimar quien no es nada terco. */
   biasLearning: 0.15,
 };
@@ -207,6 +211,14 @@ export class Evaluator {
     p.ageBias *= k;
   }
 
+  /**
+   * Lo que percibe de la química de un jugador (Chemistry.ts): la real, sobrevalorada por el
+   * leal (×0.75 con lealtad 0, ×1.25 con 1), con un error que baja con su capacidad.
+   */
+  perceiveChemistry(value: number, random: () => number): number {
+    return value * (0.75 + 0.5 * clamp(this.profile.loyalty, 0, 1)) + EVALUATION.chemistryNoise * (1 - this.profile.skill / 100) * gauss(random);
+  }
+
   /** Cautela con lo que no conoce (puntos por punto de duda): quien sabe evaluar sabe que se equivoca. */
   get uncertaintyAversion(): number { return this.profile.skill / 100; }
 }
@@ -225,6 +237,7 @@ class DirectorProfile implements IEvaluatorProfile {
   get mediaSusceptibility() { return this.d.judgment.mediaSusceptibility; }
   get stubbornness() { return this.d.personality.commitment; }
   get recency() { return this.d.judgment.recency; }
+  get loyalty() { return this.d.personality.loyalty; }
 }
 
 /** El directivo como evaluador. */

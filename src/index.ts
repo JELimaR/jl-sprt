@@ -108,6 +108,7 @@ export { PLAYER_CONTRACTS, offeredContractLength, contractWeightOf, playerSalary
 export { PLAYER_BELIEFS, updateBelief, beliefFromSigning, beliefDrift, priorWeight, matchExposure, readingBias, DevelopmentTable, type IPlayerBelief, type ISeasonObservation } from './World/Management/PlayerBeliefs';
 export { Evaluator, directorEvaluator, EVALUATION, type IEvaluatorProfile, type IEvaluationSource, type ICapacityObservation, type EvaluatorRole, type EvaluationDetail } from './World/Evaluation/Evaluator';
 export { Press, PRESS, pressProfile, pressOverall, pressUpdate, pressHearsay, hypeOf } from './World/Evaluation/Press';
+export { CHEMISTRY_POINTS, chemistryValue } from './World/Evaluation/Chemistry';
 export {
   COACH_MARKET, COACH_DISMISSAL, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
   positionValue, coachSalary, updateCoachEvaluation, attributedSurprise, projectPlanOf, projectExpectation, dismissalThreshold, expectedPerformance,

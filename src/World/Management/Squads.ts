@@ -40,6 +40,8 @@ export interface ISquadPlayerView {
   wasSenior: boolean;
   /** Capacidades estimadas. */
   estimate: AnyCaps;
+  /** Lo que se perdería de química si se va (puntos; Evaluation/Chemistry.ts), como lo percibe quien decide. */
+  chemistry?: number;
   /** Cuánto duda quien decide de lo que vale (desvío de su valoración, puntos). Sin valor, nada. */
   uncertainty?: number;
   /** Temporadas de contrato que le quedan después de la que cierra (0 o sin valor: vence o no tiene). */
@@ -150,7 +152,7 @@ export function planSquads(
       const v = views.get(x)!;
       const veteran = v.age >= 27 ? P.veteranBias : v.age <= 21 ? -P.veteranBias : 0;
       return (v.wasSenior || v.homegrown ? P.continuityBonus : 0) + (v.homegrown ? P.originBias : 0) + veteran
-        + (fromMarket.has(v) ? P.signingBias : 0) - P.uncertaintyAversion * (v.uncertainty ?? 0) + P.contractWeight * Math.min(3, Math.max(0, v.contractRemaining ?? 0));
+        + (v.chemistry ?? 0) + (fromMarket.has(v) ? P.signingBias : 0) - P.uncertaintyAversion * (v.uncertainty ?? 0) + P.contractWeight * Math.min(3, Math.max(0, v.contractRemaining ?? 0));
     });
     for (const [x, slot] of chosen) {
       const v = views.get(x)!;

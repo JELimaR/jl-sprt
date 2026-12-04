@@ -6,7 +6,7 @@ import { Evaluator, directorEvaluator, type IEvaluatorProfile } from "../Evaluat
 const profile = (over: Partial<IEvaluatorProfile> = {}): IEvaluatorProfile => ({
   id: "e", role: "journalist", detail: "overall", skill: 50,
   familyBias: { physical: 0, technical: 2, cognitive: 0, psychological: 0 }, ageBias: 0, originBias: 0,
-  mediaSusceptibility: 0, stubbornness: 0.5, recency: 0.5, ...over,
+  mediaSusceptibility: 0, stubbornness: 0.5, recency: 0.5, loyalty: 0.5, ...over,
 });
 
 describe("evaluador", () => {
