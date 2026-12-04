@@ -137,7 +137,7 @@ popularidad sigue a la madurez del deporte (× 0.6 + 0.4·madurez) y a los medio
   con mercado internacional, uno más si su alcance es continental o mundial).
 
 El país es el entorno; la institución, una muestra con su gente. Sin dirigencia, la
-institución no tiene prácticas propias (se usa la del país). Al crear la dirigencia,
+institución no tiene prácticas propias (sus instalaciones quedan en el valor del core). Al crear la dirigencia,
 arranca con las prácticas que ya tiene más de la mitad del país.
 
 **Medido** (12 semillas, un país desde 2180, sin escenario):
