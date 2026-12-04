@@ -190,12 +190,15 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   cuánto pierde el decisor realista frente al perfecto y cuánto vale una dirigencia hábil
   contra una terca.
 
-**Pendientes de diseño (pedidos, se hacen después del paso 7):**
-- **Los medios y el "ambiente" sesgan las decisiones.** Sobre todo con más tecnología de
-  medios, la prensa destaca jugadores y el clima alrededor de la institución empuja la
-  estimación de quien decide (un sesgo de exposición: el jugador mediático parece mejor;
-  la presión empuja a fichar). Escala con los medios del país y con la susceptibilidad de
-  la persona.
+**Pedidos de diseño posteriores a la etapa 1:**
+- **Hecho: los medios y el "ambiente" sesgan las decisiones** (`src/World/Management/mediaAmbience.ts`;
+  `GESTION.md` §5.1). Cada jugador tiene una fama en la prensa (no sigue a lo que vale)
+  que quien decide suma a lo que estima según su susceptibilidad, los medios del país, la
+  visibilidad de la categoría y lo vistoso de cada capacidad; cada institución tiene una
+  expectativa y una racha, y la presión (racha bajo lo esperado, amplificada por los
+  medios) hace pesar más la fama y empuja al impaciente a fichar. Medido en handball con
+  medios 0.75: un susceptible al extremo pierde 1.1 puntos de nivel y 12 de puntos contra
+  uno inmune, ficha 5.7 por temporada contra 3.5 y usa menos la cantera.
 - **La dirección tiene que pesar mucho**, en la gestión y en los cuerpos técnicos. La
   primera validación (paso 8) muestra que hoy casi no pesa: es un objetivo explícito
   para las etapas 2 y siguientes (decidir el staff, paciencia con el entrenador, el

@@ -244,6 +244,56 @@ Nadie ve el valor real:
   plantel que se estimaba campeón pesa distinto que perder con uno que se estimaba de
   mitad de tabla.
 
+### 5.1 Los medios y el ambiente (hecho)
+
+`src/World/Management/mediaAmbience.ts`. Lo que se estima no es solo lo que se ve: la
+prensa destaca jugadores y el clima alrededor de la institución empuja las decisiones.
+
+- **La fama de cada jugador** es un relato de la prensa, el mismo para todo el mundo: una
+  parte lo acompaña toda la carrera (60 %) y otra cambia cada temporada. **No sigue a lo
+  que el jugador vale**: lo que se sabe de verdad ya está en la estimación; la fama es lo
+  que los medios agregan. Quien decide la suma a lo que estima:
+
+      puntos = susceptibilidad × 4 × medios × (1 + presión) × visibilidad × vistosidad × fama
+
+  - **susceptibilidad** (juicio nuevo `mediaSusceptibility`, 0–1, triangular con moda 0.5);
+  - **medios**: la tecnología de medios del país (radio 0.25, televisión 0.5, video 0.75,
+    internet 1): en la época de la radio casi no pesa;
+  - **visibilidad** de la categoría: la primera y los candidatos del mercado 1, la reserva
+    0.4, las formativas 0.1;
+  - **vistosidad** de la familia de capacidades: técnica 1, física 0.75, cognitiva y
+    psicológica 0.25 (se sobrevalora lo que luce).
+
+  El sesgo entra después de combinar lo del cuerpo técnico y lo del director: es de la
+  decisión, no de la observación.
+- **El ambiente:** cada institución tiene una **expectativa** (memoria lenta de sus
+  resultados, 15 % por temporada) y una **racha** (memoria rápida, 70 %). Si la racha queda
+  debajo de lo esperado hay **presión**: 3 × (expectativa − racha), entre 0 y 1, por
+  (0.3 + 0.7 × medios). Tres temporadas malas seguidas dan presión plena con internet; a un
+  campeón le alcanza una temporada mediocre para sentirla. Con presión, la fama pesa más y
+  quien decide, si es impaciente, se inclina a fichar: 3 × presión × (1 − paciencia) puntos
+  a los candidatos del mercado al armar la primera.
+- El resultado de cada temporada sale del ranking de la federación o, para competencias
+  que el mundo no corre, de `reportSeasonResult` (la simulación de club lo usa). Ese
+  resultado también mueve la reputación de la economía.
+
+**Medido** (handball, simulación de club del §8.1 con medios 0.75, 3 semillas, temporadas
+11–30; quien decide tiene evaluación 50, compromiso y aversión al riesgo 0.5):
+
+| Quien decide | Nivel de la primera | Puntos | Fichajes por temporada | De la cantera en la primera | Presión media |
+|---|---|---|---|---|---|
+| Inmune a los medios (0) | 53.9 ± 0.2 | 56 % | 3.5 | 9.7 | 0.31 |
+| Susceptible (1) | 52.8 ± 0.2 | 44 % | 5.7 | 6.2 | 0.39 |
+| Susceptible e impaciente (paciencia 0) | 52.8 ± 0.2 | 41 % | 6.1 | 5.8 | 0.34 |
+
+La diferencia se repite en las tres semillas (1.0–1.6 puntos de nivel). La fama empeora la
+maldición del ganador: entre muchos candidatos, el que más luce suele ser el que tiene más
+fama, no el que más vale; se ficha más y la cantera (que la prensa no ve) juega menos.
+Con un susceptible al extremo, el efecto es comparable al de decidir con estimaciones en
+lugar de con los valores reales (§8.1); la mayoría de las personas (susceptibilidad
+cerca de 0.5) pierde la mitad. La impaciencia bajo presión suma poco encima. Los números
+son de diseño: no hay datos con que calibrarlos.
+
 ---
 
 ## 6. Decisiones y cuándo se toman
@@ -468,6 +518,9 @@ que se repite en las tres semillas.
   por puesto): primera 53.5, 7–8 de la cantera, 1.4 debuts y 1.1–1.7 fichajes. Con el
   modelo y los valores reales, la cantera pesa más (12) porque las rivales también
   eligen entre tres candidatos por puesto y el mercado se vuelve más exigente para todos.
+
+Estas mediciones son de antes de los medios (§5.1): desde entonces, la persona sorteada
+también tiene su susceptibilidad, y las variantes realistas cambian algo.
 
 **La dirección tiene que pesar mucho** (objetivo explícito): en la gestión y en los
 cuerpos técnicos, una dirigencia hábil tiene que notarse en la tabla, y hoy casi no se
