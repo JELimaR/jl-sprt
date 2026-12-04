@@ -59,6 +59,20 @@ export interface IInstitutionManagement {
 
 export interface IInstitutionDecider {
   decide(ctx: IInstitutionSeasonContext): IManagementAction[];
+  /**
+   * Decisiones a mitad de temporada (opcional): con el resultado parcial, por ahora solo el
+   * despido anticipado del entrenador (`SportWorld.midSeasonReview`).
+   */
+  decideMidSeason?(ctx: IMidSeasonContext): IManagementAction[];
+}
+
+/** Lo que ve un decisor a mitad de temporada. */
+export interface IMidSeasonContext extends Omit<IInstitutionSeasonContext, 'round'> {
+  /** Media semana del año en que se decide. */
+  hw: number;
+  /** Resultado parcial (0–1; 1 = la mejor) y parte de la temporada jugada (0–1). */
+  partial: number;
+  played: number;
 }
 
 /** Aplica una acción de un tipo sobre su institución. */
@@ -79,7 +93,10 @@ export const PASSIVE_DECIDER: IInstitutionDecider = { decide: () => [] };
  * las acciones se aplican en el orden de los decisores.
  */
 export function combineDeciders(...deciders: IInstitutionDecider[]): IInstitutionDecider {
-  return { decide: (ctx) => deciders.flatMap((d, k) => d.decide({ ...ctx, random: ctx.random.fork(`d${k}`) })) };
+  return {
+    decide: (ctx) => deciders.flatMap((d, k) => d.decide({ ...ctx, random: ctx.random.fork(`d${k}`) })),
+    decideMidSeason: (ctx) => deciders.flatMap((d, k) => d.decideMidSeason?.({ ...ctx, random: ctx.random.fork(`d${k}`) }) ?? []),
+  };
 }
 
 /**

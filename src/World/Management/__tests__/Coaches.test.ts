@@ -10,7 +10,7 @@ import { Town } from "../../../JSportModule";
 import { drawDirector } from "../Directors";
 import {
   COACH_MARKET, coachCandidates, coachQuality, contractLengthOf, dismissalThreshold, drawCoach, estimateCoach, expectedPerformance,
-  positionValue, updateCoachEvaluation, attributedSurprise,
+  positionValue, updateCoachEvaluation, attributedSurprise, projectExpectation, projectPlanOf,
 } from "../Coaches";
 import { coachDecider } from "../coachDecider";
 
@@ -59,7 +59,7 @@ describe("entrenadores como personas", () => {
     expect(sd(20, true)).toBeLessThan(sd(20, false) * 0.7);
     const d = director(50);
     expect(contractLengthOf({ ...d, personality: { ...d.personality, patience: 0 } })).toBe(1);
-    expect(contractLengthOf({ ...d, personality: { ...d.personality, patience: 1 } })).toBe(3);
+    expect(contractLengthOf({ ...d, personality: { ...d.personality, patience: 1 } })).toBe(2);
   });
 
   const build = (perfectInformation: boolean, seed = 1) => {
@@ -206,4 +206,61 @@ describe("evaluación, despido y mercado de entrenadores", () => {
     const log = world.economyOf("SMALL").at(-1)!;
     expect(world.getEconomy("SMALL")!.cash).toBeCloseTo(cash + log.revenue - log.expenses - 15, 6);
   }, 60_000);
+});
+
+describe("proyectos y despidos anticipados", () => {
+  it("en un proyecto de desarrollo se espera menos al principio y lo mismo al final", () => {
+    const p = { from: 2201, until: 2204, goal: "develop" as const };
+    expect(projectExpectation(0.6, p, 2201)).toBeCloseTo(0.6 - 0.25 * 0.75);
+    expect(projectExpectation(0.6, p, 2204)).toBeCloseTo(0.6);
+    expect(projectExpectation(0.6, { ...p, goal: "compete" }, 2201)).toBe(0.6);
+    expect(projectExpectation(0.6, undefined, 2201)).toBe(0.6);
+  });
+
+  it("arma proyectos quien sabe planificar; de desarrollo, el paciente", () => {
+    const d = drawDirector(createRandomSource("q"), { id: "q", level: 50, season: 2200 });
+    const plan = (planning: number, patience: number, k: number) =>
+      projectPlanOf({ ...d, capacities: { ...d.capacities, planning }, personality: { ...d.personality, patience }, judgment: { ...d.judgment, originBias: 0 } },
+        createRandomSource(`r${k}`).next);
+    const share = (planning: number) => Array.from({ length: 400 }, (_, k) => plan(planning, 0.5, k)).filter(Boolean).length / 400;
+    expect(share(90)).toBeGreaterThan(0.8);
+    expect(share(10)).toBeLessThan(0.2);
+    const p = Array.from({ length: 50 }, (_, k) => plan(100, 0.9, k)!);
+    expect(p.every((x) => x.goal === "develop" && x.length >= 3 && x.length <= 5)).toBe(true);
+    expect(plan(100, 0.1, 1)!.goal).toBe("compete");
+  });
+
+  it("a mitad de temporada, con un resultado muy malo, despide y el nuevo asume en el momento", () => {
+    const world = SportWorld.createFromYear(2200, 3);
+    world.addPolity(new Polity([{ name: "A", population: 300_000, areaKm2: 100, agglomeration: "A" }],
+      { id: "P", name: "P", seed: 1, startYear: 2199, events: false }));
+    world.addSportState(new SportState({ polityId: "P", sport: "handball", popularity: 0.2, adoption: { professionalism: 0.5 }, noise: false }));
+    for (const id of ["A1", "A2", "A3"]) {
+      const inst = new Institution({
+        id, name: id, shortName: id, abrevName: id,
+        headquarters: new Town({ i: "T1", n: "T1", c: "C", p: 1, a: 1 }), funtationDay: new JDate(13556), sport: "handball",
+      });
+      world.addInstitution(inst);
+      inst.createTeam("S", initialTeam("handball", createRandomSource(`t-${id}`).next, { season: 2200, category: "S", coachLevel: 45, coachProfile: false }));
+      const president = drawDirector(createRandomSource(`p-${id}`), { id: `p-${id}`, level: 50, season: 2200 });
+      president.personality.patience = 0;
+      world.setupInstitutionManagement(id, { polityId: "P", president });
+    }
+    world.setDefaultDecider(coachDecider());
+    world.openSeasonTournaments();
+    const expected = world.expectationOf("A1")!;
+    expect(expected).toBeDefined();
+    const before = world.coachOf("A1", "S")!.id;
+    // Venía mal de antes y le queda un contrato corto (poco costo).
+    Object.assign(world.currentCoachTenure("A1", "S")!, { contractUntil: 2200, evaluation: -1 });
+    const rec = world.midSeasonReview(50, new Map([["A1", 0], ["A2", 1], ["A3", 0.5]]), 0.5);
+    expect(rec.some((r) => r.institutionId === "A1")).toBe(true);
+    const old = world.coachTenures.find((t) => t.personId === before)!;
+    expect(old.exit).toBe("dismissed");
+    expect(old.to).toBe(2200);
+    const now = world.currentCoachTenure("A1", "S")!;
+    expect(now.from).toBe(2200);
+    expect(now.fromHw).toBe(50);
+    expect(world.coachOf("A2", "S")!.id).not.toBe(now.personId);
+  });
 });

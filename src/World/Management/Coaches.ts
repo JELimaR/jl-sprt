@@ -62,13 +62,23 @@ export interface ICoachTenure {
   evaluation: number;
   /** Temporada en que le renovaron el contrato (puede irse igual si lo llaman de un lugar mejor). */
   renewedAt?: number;
+  /** Si asumió a mitad de temporada, la media semana (esa temporada no se le evalúa entera). */
+  fromHw?: number;
 }
 
-/** Un proyecto de la institución (versión mínima: etapa 6). */
+/**
+ * Un proyecto deportivo (versión mínima; la etapa 6 lo completa): se arma con el entrenador
+ * de la primera y su contrato dura lo que el proyecto. En uno de **desarrollo** se construye
+ * primero: lo esperado arranca más abajo y sube hasta el final; en uno de **competencia** se
+ * espera resultado desde el principio.
+ */
 export interface IInstitutionProject {
   from: number;
   /** Última temporada del proyecto. */
   until: number;
+  goal: 'develop' | 'compete';
+  /** El entrenador con que se armó. */
+  coachId?: string;
 }
 
 export const COACH_MARKET = {
@@ -119,7 +129,33 @@ export const COACH_DISMISSAL = {
   /** Horizonte de un proyecto: de 3 a 5 temporadas. */
   projectMin: 3,
   projectMax: 5,
+  /** En un proyecto de desarrollo, cuánto menos se espera al empezar (partes de la tabla). */
+  developShortfall: 0.25,
+  /** A mitad de temporada cuesta más decidirse (umbral extra). */
+  midSeason: 0.05,
 };
+
+/**
+ * Si quien decide arma un proyecto con el entrenador que contrata para la primera: con
+ * probabilidad capacidad de planificar / 100. De desarrollo si es paciente o prefiere a los
+ * de la casa; si no, de competencia. De 3 a 5 temporadas.
+ */
+export function projectPlanOf(d: IDirector, random: () => number): { goal: IInstitutionProject['goal']; length: number } | undefined {
+  const D = COACH_DISMISSAL;
+  if (!(random() < clamp(d.capacities.planning, 0, 100) / 100)) return undefined;
+  const goal = d.personality.patience + Math.max(0, d.judgment.originBias) / 10 >= 0.55 ? 'develop' : 'compete';
+  return { goal, length: D.projectMin + Math.floor((D.projectMax - D.projectMin + 1) * random()) };
+}
+
+/**
+ * Lo esperado de la temporada con el proyecto en curso: en uno de desarrollo, menos al
+ * principio (lo que falta por construir), lo mismo al final.
+ */
+export function projectExpectation(base: number, project: IInstitutionProject | undefined, season: number): number {
+  if (!project || project.goal !== 'develop') return base;
+  const progress = clamp((season - project.from + 1) / (project.until - project.from + 1), 0, 1);
+  return base - COACH_DISMISSAL.developShortfall * (1 - progress);
+}
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 const gauss = (r: () => number): number => Math.sqrt(-2 * Math.log(Math.max(r(), 1e-12))) * Math.cos(2 * Math.PI * r());
@@ -217,9 +253,9 @@ export function estimateCoach(
   return quality + noise + media;
 }
 
-/** Cuántas temporadas ofrece de contrato: 1 + 2·paciencia, redondeado (1 a 3). */
+/** Cuántas temporadas ofrece de contrato sin proyecto: 1 + paciencia, redondeado (1 o 2). */
 export function contractLengthOf(d: IDirector): number {
-  return 1 + Math.round(2 * clamp(d.personality.patience, 0, 1));
+  return 1 + Math.round(clamp(d.personality.patience, 0, 1));
 }
 
 export function coachAge(c: ICoach, season: number): number {

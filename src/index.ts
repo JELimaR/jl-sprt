@@ -106,11 +106,11 @@ export {
 export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
 export {
   COACH_MARKET, COACH_DISMISSAL, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
-  positionValue, coachSalary, updateCoachEvaluation, attributedSurprise, dismissalThreshold, expectedPerformance,
+  positionValue, coachSalary, updateCoachEvaluation, attributedSurprise, projectPlanOf, projectExpectation, dismissalThreshold, expectedPerformance,
   type ICoach, type ICoachTenure, type IInstitutionProject,
 } from './World/Management/Coaches';
 export {
-  COACH_DECIDER, coachDecider, proposeCoachDecisions, estimatedSeniorStrength,
+  COACH_DECIDER, coachDecider, proposeCoachDecisions, proposeMidSeasonCoachDecisions, estimatedSeniorStrength,
   type ICoachShortlistEntry, type IRenewCoachAction, type IReleaseCoachAction, type ISearchCoachAction, type ISetProjectAction, type CoachAction,
 } from './World/Management/coachDecider';
 export {
@@ -138,7 +138,7 @@ export type { TechnologyAxis, ITechnologyLevels, ITechnologyMilestone, ScoutingR
 
 // Gestión entre temporadas: decisores y acciones.
 export { PASSIVE_DECIDER, combineDeciders } from './World/Management/SeasonDecision';
-export type { IManagementAction, IInstitutionSeasonContext, IInstitutionDecider, ManagementActionHandler, IManagementRecord, SeasonPhase, IInstitutionManagement } from './World/Management/SeasonDecision';
+export type { IManagementAction, IInstitutionSeasonContext, IMidSeasonContext, IInstitutionDecider, ManagementActionHandler, IManagementRecord, SeasonPhase, IInstitutionManagement } from './World/Management/SeasonDecision';
 export { DIRECTOR_CAPACITIES, PLAYER_FAMILIES, drawDirector, directorAge, evaluationNoise, judgmentBias, estimateCapacity, sportingDecisionMaker } from './World/Management/Directors';
 export type { DirectorRole, DirectorCapacity, PlayerFamily, IDirector, IDirectorJudgment, IDirectorPersonality, IDirectorTenure, IDirectorDrawOptions, IPlayerObservation } from './World/Management/Directors';
 export type { IPolityRegime, IHingeEventType, IHingeEffect } from './World/Polity/hingeEvents';

@@ -24,8 +24,11 @@ import {
 } from "./Management/Economy";
 import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadRenewal";
 import { facilitiesOf } from "./Management/practices";
-import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, attributedSurprise, expectedPerformance, positionValue, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
+import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, attributedSurprise, expectedPerformance, positionValue, projectExpectation, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
 import { estimatedSeniorStrength, type ICoachShortlistEntry } from "./Management/coachDecider";
+
+/** Los términos de un proyecto que se arma con un entrenador. */
+type ProjectTerms = { goal: 'develop' | 'compete'; until: number };
 import { initialAmbience, playerHype, pressureOf, updateAmbience, type IAmbience } from "./Management/mediaAmbience";
 import { practiceGate } from "./Sport/practiceDiffusion";
 import { PRACTICES } from "./Sport/SportState";
@@ -115,7 +118,7 @@ export class SportWorld {
   private _coaches: Map<string, ICoach> = new Map();
   private _coachTenures: ICoachTenure[] = [];
   private _freeCoaches: Map<string, { since: number; polityId?: string }> = new Map();
-  private _openPositions: Map<string, { institutionId: string; category: TypeCategory; ranking: ICoachShortlistEntry[]; contractUntil: number }> = new Map();
+  private _openPositions: Map<string, { institutionId: string; category: TypeCategory; ranking: ICoachShortlistEntry[]; contractUntil: number; project?: ProjectTerms }> = new Map();
   private _projects: Map<string, IInstitutionProject> = new Map();
   private _expectations: Map<string, number> = new Map();
   private _reportedResults: Map<string, number> = new Map();
@@ -138,10 +141,13 @@ export class SportWorld {
     // Adoptar y dejar prácticas (practices.ts).
     this.registerManagementAction('hire-coach', (w, inst, a) =>
       w.hireCoach(inst.id, a.category as TypeCategory, a.coach as ICoach, a.contractUntil as number, a.exit as ICoachTenure['exit']));
-    this.registerManagementAction('renew-coach', (w, inst, a) => w.renewCoach(inst.id, a.category as TypeCategory, a.contractUntil as number));
-    this.registerManagementAction('release-coach', (w, inst, a) => { w.releaseCoach(inst.id, a.category as TypeCategory, a.exit as 'replaced' | 'retired' | 'dismissed'); });
+    this.registerManagementAction('renew-coach', (w, inst, a) =>
+      w.renewCoach(inst.id, a.category as TypeCategory, a.contractUntil as number, a.project as ProjectTerms | undefined));
+    this.registerManagementAction('release-coach', (w, inst, a) => {
+      w.releaseCoach(inst.id, a.category as TypeCategory, a.exit as 'replaced' | 'retired' | 'dismissed', a.played as number | undefined);
+    });
     this.registerManagementAction('search-coach', (w, inst, a) =>
-      w.openCoachSearch(inst.id, a.category as TypeCategory, a.ranking as ICoachShortlistEntry[], a.contractUntil as number));
+      w.openCoachSearch(inst.id, a.category as TypeCategory, a.ranking as ICoachShortlistEntry[], a.contractUntil as number, a.project as ProjectTerms | undefined));
     this.registerManagementAction('set-project', (w, inst, a) => w.setProject(inst.id, a.project as IInstitutionProject));
     this.registerManagementAction('adopt-practice', (w, inst, a) => w.adoptPractice(inst.id, a.practice as PracticeId));
     this.registerManagementAction('drop-practice', (w, inst, a) => w.dropPractice(inst.id, a.practice as PracticeId));
@@ -462,12 +468,16 @@ export class SportWorld {
    * Contrata un entrenador principal para una categoría desde la temporada siguiente: el
    * anterior se va (`exit`) y el team pasa a tener el cuerpo técnico del nuevo.
    */
-  hireCoach(institutionId: string, category: TypeCategory, coach: ICoach, contractUntil: number, exit: ICoachTenure['exit'] = 'replaced'): void {
+  hireCoach(
+    institutionId: string, category: TypeCategory, coach: ICoach, contractUntil: number, exit: ICoachTenure['exit'] = 'replaced',
+    /** A mitad de temporada: asume en esa media semana de la temporada en curso. */
+    midSeasonHw?: number,
+  ): void {
     const inst = this._institutions.get(institutionId);
     const team = inst?.getTeam(category) as unknown as { replaceStaff(s: unknown, at: JDateTime): void } | undefined;
     if (!inst || !team) throw new Error(`SportWorld.hireCoach: '${institutionId}' no tiene la categoría ${category}`);
     if (!(COACHED_SPORTS as readonly string[]).includes(inst.sport)) throw new Error(`SportWorld.hireCoach: ${inst.sport} no tiene entrenadores`);
-    const next = this._currentSeason + 1;
+    const next = midSeasonHw === undefined ? this._currentSeason + 1 : this._currentSeason;
     if (!(contractUntil >= next)) throw new Error(`SportWorld.hireCoach: contrato hasta ${contractUntil}, antes de ${next}`);
     const current = this.currentCoachTenure(institutionId, category);
     if (current) this.endCoachTenure(current, exit ?? 'replaced');
@@ -475,31 +485,34 @@ export class SportWorld {
     this._coaches.set(c.id, c);
     this._freeCoaches.delete(c.id);
     this._coachTenures.push({
-      personId: c.id, institutionId, category, from: next, contractUntil,
+      personId: c.id, institutionId, category, from: next, contractUntil, fromHw: midSeasonHw,
       salary: coachSalary(category, this._economy.get(institutionId)?.lastRevenue), evaluation: 0,
     });
-    const at = JDateTime.createFromHalfWeekOfYearAndYear(108 as TypeHalfWeekOfYear, this._currentSeason, 'middle');
+    const at = JDateTime.createFromHalfWeekOfYearAndYear((midSeasonHw ?? 108) as TypeHalfWeekOfYear, this._currentSeason, 'middle');
     team.replaceStaff(createCoachingStaff(inst.sport as TCoachedSport, { id: c.id, name: c.name, level: c.level }, { coachProfile: c.profile, coachStyle: c.profile }), at);
     this.applyInformationAccess(institutionId);
   }
 
-  /** Renueva el contrato del entrenador principal de una categoría. */
-  renewCoach(institutionId: string, category: TypeCategory, contractUntil: number): void {
+  /** Renueva el contrato del entrenador principal de una categoría (con un proyecto nuevo, si se arma). */
+  renewCoach(institutionId: string, category: TypeCategory, contractUntil: number, project?: ProjectTerms): void {
     const t = this.currentCoachTenure(institutionId, category);
     if (!t) throw new Error(`SportWorld.renewCoach: '${institutionId}' no tiene entrenador en ${category}`);
     if (!(contractUntil > this._currentSeason)) throw new Error(`SportWorld.renewCoach: contrato hasta ${contractUntil}`);
     t.contractUntil = contractUntil;
     t.renewedAt = this._currentSeason;
+    if (project) this.setProject(institutionId, { ...project, from: this._currentSeason + 1, coachId: t.personId });
   }
 
   /**
    * Deja ir al entrenador de una categoría: no se le renueva, se retira o se lo despide. El
    * despido paga lo que queda del contrato con la caja (si hay economía).
    */
-  releaseCoach(institutionId: string, category: TypeCategory, exit: 'replaced' | 'retired' | 'dismissed'): number {
+  releaseCoach(institutionId: string, category: TypeCategory, exit: 'replaced' | 'retired' | 'dismissed', played?: number): number {
     const t = this.currentCoachTenure(institutionId, category);
     if (!t) throw new Error(`SportWorld.releaseCoach: '${institutionId}' no tiene entrenador en ${category}`);
-    const cost = exit === 'dismissed' ? t.salary * Math.max(0, t.contractUntil - this._currentSeason) : 0;
+    // Lo que queda del contrato: las temporadas que faltan y, a mitad de temporada, lo que falta de esta.
+    const remaining = Math.max(0, t.contractUntil - this._currentSeason) + (played === undefined ? 0 : 1 - played);
+    const cost = exit === 'dismissed' ? t.salary * remaining : 0;
     const e = this._economy.get(institutionId);
     if (e && cost > 0) e.cash -= cost;
     this.endCoachTenure(t, exit);
@@ -507,9 +520,9 @@ export class SportWorld {
   }
 
   /** Abre la búsqueda de un entrenador para un puesto, con los candidatos en el orden de quien decide. */
-  openCoachSearch(institutionId: string, category: TypeCategory, ranking: ICoachShortlistEntry[], contractUntil: number): void {
+  openCoachSearch(institutionId: string, category: TypeCategory, ranking: ICoachShortlistEntry[], contractUntil: number, project?: ProjectTerms): void {
     if (this.currentCoachTenure(institutionId, category)) throw new Error(`SportWorld.openCoachSearch: ${institutionId} ${category} tiene entrenador`);
-    this._openPositions.set(`${institutionId}|${category}`, { institutionId, category, ranking, contractUntil });
+    this._openPositions.set(`${institutionId}|${category}`, { institutionId, category, ranking, contractUntil, project });
   }
 
   /**
@@ -546,6 +559,7 @@ export class SportWorld {
           } else if (this._coaches.has(coach.id) && !this._freeCoaches.has(coach.id)) continue;
           hired.add(coach.id);
           this.hireCoach(pos.institutionId, pos.category, coach, pos.contractUntil);
+          if (pos.project) this.setProject(pos.institutionId, { ...pos.project, from: season + 1, coachId: coach.id });
           break;
         }
       }
@@ -599,15 +613,62 @@ export class SportWorld {
     }
   }
 
+  /**
+   * Revisión de mitad de temporada (despidos anticipados): cada institución con dirigencia, con
+   * su resultado parcial, decide (`decideMidSeason`). Los puestos que quedan vacantes se cubren
+   * en el momento, de la institución más atractiva a la menos, con entrenadores libres o del
+   * mercado generado (a mitad de temporada nadie deja su club). Quien llega asume en `hw`.
+   *
+   * La corre quien corre la temporada (la simulación de club; el calendario del mundo, todavía no).
+   * @param partial resultado parcial de cada institución (0–1; 1 = la mejor).
+   * @param played parte de la temporada jugada (0–1).
+   */
+  midSeasonReview(hw: number, partial: ReadonlyMap<string, number>, played: number): IManagementRecord[] {
+    this.requirePhase('in-season', 'midSeasonReview');
+    if (!(played > 0 && played < 1)) throw new Error(`SportWorld.midSeasonReview: played ${played} fuera de (0, 1)`);
+    const season = this._currentSeason;
+    const random = this._random.fork(`midseason-${season}-${hw}`);
+    const records: IManagementRecord[] = [];
+    for (const id of [...this._management.keys()].sort()) {
+      const p = partial.get(id);
+      const decider = this.getInstitutionDecider(id);
+      if (p === undefined || !decider.decideMidSeason) continue;
+      const institution = this._institutions.get(id)!;
+      const actions = decider.decideMidSeason({
+        season, institution, world: this, random: random.fork(id), hw, partial: p, played,
+        management: this._management.get(id), economy: this._economy.get(id),
+      });
+      this.applyActions(institution, actions);
+      if (actions.length) records.push({ season, institutionId: id, actions });
+    }
+    const positions = [...this._openPositions.values()].sort((a, b) =>
+      positionValue(this.institutionAttraction(b.institutionId), b.category) - positionValue(this.institutionAttraction(a.institutionId), a.category)
+      || (a.institutionId < b.institutionId ? -1 : 1));
+    this._openPositions.clear();
+    const hired = new Set<string>();
+    for (const pos of positions) {
+      const pick = pos.ranking.find(({ coach }) => !hired.has(coach.id) && (this._freeCoaches.has(coach.id) || !this._coaches.has(coach.id)));
+      const coach = pick?.coach ?? coachCandidates(random.fork(`${pos.institutionId}/${pos.category}/fb`),
+        { prefix: `${pos.institutionId}/${season}-${hw}/${pos.category}/fb`, category: pos.category, season, levelShift: 0 })[0];
+      hired.add(coach.id);
+      this.hireCoach(pos.institutionId, pos.category, coach, pos.contractUntil, 'replaced', hw);
+      if (pos.project) this.setProject(pos.institutionId, { ...pos.project, from: season, coachId: coach.id });
+    }
+    this._managementLog.push(...records);
+    return records;
+  }
+
   /** Al cerrar: el resultado contra lo esperado entra en la evaluación del entrenador de la primera. */
   private evaluateCoaches(results: Map<string, number>): void {
     for (const [id, expected] of this._expectations) {
       const perf = results.get(id);
       const t = this.currentCoachTenure(id, 'S');
       const m = this._management.get(id);
-      if (perf === undefined || !t || !m || t.from > this._currentSeason) continue;
+      if (perf === undefined || !t || !m || t.from > this._currentSeason || (t.from === this._currentSeason && t.fromHw !== undefined)) continue;
       const d = sportingDecisionMaker(m);
-      t.evaluation = updateCoachEvaluation(t.evaluation, attributedSurprise(d, perf - expected), d.judgment.recency);
+      const project = this.projectOf(id);
+      const target = projectExpectation(expected, project?.coachId === t.personId ? project : undefined, this._currentSeason);
+      t.evaluation = updateCoachEvaluation(t.evaluation, attributedSurprise(d, perf - target), d.judgment.recency);
     }
   }
 

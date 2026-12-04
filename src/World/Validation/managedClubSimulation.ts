@@ -77,6 +77,8 @@ export interface IManagedSeasonRecord {
   coachByCategory: Partial<Record<TypeCategory, number>>;
   /** Entrenadores principales que cambió el club en el cierre anterior. */
   coachChanges: number;
+  /** Si el club despidió al entrenador de la primera a mitad de esta temporada. */
+  midSeasonDismissal?: boolean;
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -189,6 +191,13 @@ export function simulateManagedClub(
           if (winner === league[0].id) rec.wins++; else if (winner === 'none') rec.draws++; else rec.losses++;
         }
       });
+      // A mitad de temporada, con la tabla parcial: despidos anticipados (si eligen entrenadores).
+      if (O.coaches && r === Math.floor(rounds.length / 2) - 1) {
+        const partial = [...table.entries()].sort((a, b) => b[1].pts - a[1].pts || b[1].diff - a[1].diff).map(([id]) => id);
+        const perf = new Map(partial.map((id, k) => [institutionOfTeam.get(id)!, 1 - k / (partial.length - 1)]));
+        const changes = world.midSeasonReview(hw + 1, perf, (r + 1) / rounds.length);
+        rec.midSeasonDismissal = changes.some((x) => x.institutionId === 'club');
+      }
     });
     const ranking = [...table.entries()].sort((a, b) => b[1].pts - a[1].pts || b[1].diff - a[1].diff).map(([id]) => id);
     rec.position = ranking.indexOf(league[0].id) + 1;

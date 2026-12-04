@@ -3,7 +3,7 @@ import type { IRandomSource, TypeCategory } from "jl-sprt-core";
 import type { SportWorld } from "../SportWorld";
 import { evaluationNoise, sportingDecisionMaker, type IDirector } from "./Directors";
 import {
-  COACH_DISMISSAL, COACH_MARKET, coachAge, coachCandidates, contractLengthOf, dismissalThreshold, estimateCoach, type ICoach,
+  COACH_DISMISSAL, COACH_MARKET, attributedSurprise, projectExpectation, projectPlanOf, updateCoachEvaluation, coachAge, coachCandidates, contractLengthOf, dismissalThreshold, estimateCoach, type ICoach,
 } from "./Coaches";
 import { MEDIA_VISIBILITY, mediaBias } from "./mediaAmbience";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
@@ -38,17 +38,23 @@ export interface IRenewCoachAction extends IManagementAction {
   category: TypeCategory;
   contractUntil: number;
   estimated: number;
+  /** El proyecto nuevo que se arma con él (solo la primera). */
+  project?: { goal: 'develop' | 'compete'; until: number };
 }
 export interface IReleaseCoachAction extends IManagementAction {
   kind: 'release-coach';
   category: TypeCategory;
   exit: 'replaced' | 'retired' | 'dismissed';
+  /** A mitad de temporada: la parte jugada (para el costo). */
+  played?: number;
 }
 export interface ISearchCoachAction extends IManagementAction {
   kind: 'search-coach';
   category: TypeCategory;
   ranking: ICoachShortlistEntry[];
   contractUntil: number;
+  /** El proyecto que se arma con el que llegue (solo la primera). */
+  project?: { goal: 'develop' | 'compete'; until: number };
 }
 export interface ISetProjectAction extends IManagementAction {
   kind: 'set-project';
@@ -103,21 +109,21 @@ export function proposeCoachDecisions(
   const media = world.mediaLevelFor(institutionId), pressure = world.pressureFor(institutionId);
   const out: CoachAction[] = [];
 
-  // El proyecto (versión mínima): lo fija quien preside, según su capacidad de planificar.
-  let project = world.projectOf(institutionId);
-  if (opts.round !== 'vacancies' && !project && random.fork('project').next() < m.president.capacities.planning / 100) {
-    const D = COACH_DISMISSAL;
-    const len = D.projectMin + Math.floor((D.projectMax - D.projectMin + 1) * random.fork('project-length').next());
-    project = { from: next, until: season + len };
-    out.push({ kind: 'set-project', project });
-  }
+  const project = world.projectOf(institutionId);
 
   // Los mejores entrenadores van a donde hay plata: el gasto en plantel contra la mediana del país.
   const spend = (id: string) => { const b = world.getEconomy(id)?.budget; return b ? b.total * b.shares.squad : undefined; };
   const peers = world.getInstitutions().filter((i) => i.sport === inst.sport && world.getInstitutionManagement(i.id)?.polityId === m.polityId);
   const shift = levelFromSpending(0, spend(institutionId), median(peers.map((i) => spend(i.id)).filter((x): x is number => x !== undefined)),
     COACH_MARKET.perDoubling, COACH_MARKET.cap);
-  const contractUntil = season + (opts.perfectInformation ? 2 : contractLengthOf(d));
+  // El contrato: en la primera, lo que dure el proyecto que se arma con el entrenador (si se
+  // arma uno); si no, y en las demás categorías, corto según la paciencia.
+  const terms = (c: TypeCategory): { contractUntil: number; project?: ISearchCoachAction['project'] } => {
+    if (opts.perfectInformation) return { contractUntil: season + 2 };
+    const plan = c === 'S' ? projectPlanOf(d, random.fork(`project-${c}`).next) : undefined;
+    return plan ? { contractUntil: season + plan.length, project: { goal: plan.goal, until: season + plan.length } }
+      : { contractUntil: season + contractLengthOf(d) };
+  };
 
   for (const c of inst.categories) {
     const r = random.fork(c);
@@ -135,14 +141,14 @@ export function proposeCoachDecisions(
     if (!tenure) {
       // Sin entrenador (se lo llevaron, o nunca tuvo uno registrado en esta categoría).
       if (world.coachTenures.some((t) => t.institutionId === institutionId && t.category === c)) {
-        out.push({ kind: 'search-coach', category: c, ranking: shortlist(), contractUntil });
+        out.push({ kind: 'search-coach', category: c, ranking: shortlist(), ...terms(c) });
       }
       continue;
     }
     if (opts.round === 'vacancies') continue;
     const current = world.getCoach(tenure.personId)!;
     if (coachAge(current, next) >= COACH_MARKET.retirementAge) {
-      out.push({ kind: 'release-coach', category: c, exit: 'retired' }, { kind: 'search-coach', category: c, ranking: shortlist(), contractUntil });
+      out.push({ kind: 'release-coach', category: c, exit: 'retired' }, { kind: 'search-coach', category: c, ranking: shortlist(), ...terms(c) });
       continue;
     }
     if (tenure.contractUntil <= season) {
@@ -152,25 +158,70 @@ export function proposeCoachDecisions(
         // Si cumplió, se lo renueva salvo que alguien parezca claramente mejor; en las demás
         // categorías (sin resultados que evaluar), el que está tiene una ventaja fija.
         value += COACH_MARKET.continuity * d.personality.commitment;
-        const satisfied = c === 'S' && tenure.evaluation > -0.5 * dismissalThreshold(d, { project: project !== undefined, pressure, remainingSeasons: 0 });
+        const satisfied = c === 'S' && tenure.evaluation > -0.5 * dismissalThreshold(d, { project: project?.coachId === tenure.personId, pressure, remainingSeasons: 0 });
         value += c === 'S' ? (satisfied ? COACH_MARKET.upgradeMargin : 0) : COACH_MARKET.statusQuo;
       }
-      if (!ranking.length || ranking[0].estimated <= value) out.push({ kind: 'renew-coach', category: c, contractUntil, estimated: value });
-      else out.push({ kind: 'release-coach', category: c, exit: 'replaced' }, { kind: 'search-coach', category: c, ranking, contractUntil });
+      if (!ranking.length || ranking[0].estimated <= value) out.push({ kind: 'renew-coach', category: c, estimated: value, ...terms(c) });
+      else out.push({ kind: 'release-coach', category: c, exit: 'replaced' }, { kind: 'search-coach', category: c, ranking, ...terms(c) });
       continue;
     }
     if (c === 'S' && !opts.perfectInformation && tenure.from <= season) {
-      const threshold = dismissalThreshold(d, { project: project !== undefined, pressure, remainingSeasons: tenure.contractUntil - season });
+      const threshold = dismissalThreshold(d, { project: project?.coachId === tenure.personId, pressure, remainingSeasons: tenure.contractUntil - season });
       if (tenure.evaluation < -threshold) {
-        out.push({ kind: 'release-coach', category: c, exit: 'dismissed' }, { kind: 'search-coach', category: c, ranking: shortlist(), contractUntil });
+        out.push({ kind: 'release-coach', category: c, exit: 'dismissed' }, { kind: 'search-coach', category: c, ranking: shortlist(), ...terms(c) });
       }
     }
   }
   return out;
 }
 
+/**
+ * A mitad de temporada: con el resultado parcial, la evaluación provisoria del entrenador de
+ * la primera (lo jugado pesa según cuánto se jugó); si cae debajo del umbral de despido (más
+ * un poco: a mitad de temporada cuesta más decidirse), se lo despide y se busca otro entre los
+ * libres y los del mercado generado.
+ */
+export function proposeMidSeasonCoachDecisions(
+  world: SportWorld, institutionId: string, random: IRandomSource, partial: number, played: number,
+  opts: { perfectInformation?: boolean } = {},
+): CoachAction[] {
+  const inst = world.getInstitution(institutionId);
+  const m = world.getInstitutionManagement(institutionId);
+  const t = world.currentCoachTenure(institutionId, 'S');
+  const expected = world.expectationOf(institutionId);
+  if (opts.perfectInformation || !inst || !m || !t || expected === undefined || t.from > world.currentSeason || t.fromHw !== undefined) return [];
+  const season = world.currentSeason;
+  const d = sportingDecisionMaker(m);
+  const project = world.projectOf(institutionId);
+  const own = project?.coachId === t.personId ? project : undefined;
+  const pressure = world.pressureFor(institutionId);
+  const surprise = attributedSurprise(d, partial - projectExpectation(expected, own, season));
+  const provisional = updateCoachEvaluation(t.evaluation, surprise, d.judgment.recency * played);
+  const threshold = dismissalThreshold(d, { project: own !== undefined, pressure, remainingSeasons: t.contractUntil - season + 1 - played })
+    + COACH_DISMISSAL.midSeason;
+  if (provisional >= -threshold) return [];
+  const media = world.mediaLevelFor(institutionId);
+  const r = random.fork('S');
+  const look = (coach: ICoach) => estimateCoach(d, coach.quality, r.fork(`est-${coach.id}`).next,
+    { known: false, media, pressure, hype: world.playerHype(coach.id, season), visibility: MEDIA_VISIBILITY.S });
+  const free = world.coachPool(institutionId, 'S').filter((x) => world.freeCoaches.has(x.id) && coachAge(x, season) < COACH_MARKET.retirementAge);
+  const generated = coachCandidates(r.fork('market'), { prefix: `${institutionId}/${season}-mid/S/hc`, category: 'S', season, levelShift: 0 });
+  const ranking = [...free, ...generated].map((coach) => ({ coach, estimated: look(coach) })).sort((a, b) => b.estimated - a.estimated);
+  const plan = projectPlanOf(d, random.fork('project-S').next);
+  const terms = plan ? { contractUntil: season - 1 + plan.length, project: { goal: plan.goal, until: season - 1 + plan.length } }
+    : { contractUntil: season - 1 + contractLengthOf(d) };
+  return [
+    { kind: 'release-coach', category: 'S', exit: 'dismissed', played },
+    { kind: 'search-coach', category: 'S', ranking, ...terms },
+  ];
+}
+
 export const COACH_DECIDER: IInstitutionDecider = coachDecider();
 
 export function coachDecider(opts: { perfectInformation?: boolean } = {}): IInstitutionDecider {
-  return { decide: ({ world, institution, random, round }) => proposeCoachDecisions(world, institution.id, random, { ...opts, round }) };
+  return {
+    decide: ({ world, institution, random, round }) => proposeCoachDecisions(world, institution.id, random, { ...opts, round }),
+    decideMidSeason: ({ world, institution, random, partial, played }) =>
+      proposeMidSeasonCoachDecisions(world, institution.id, random, partial, played, opts),
+  };
 }
