@@ -10,6 +10,11 @@ import { Tournament } from "../Tournament/Tournament";
 import { teamsAssign } from "../Tournament/teamsAssign";
 import { AdvanceAll } from "../Tournament/Advance";
 import { ProfilesFactory } from "jl-sprt-match";
+import { Polity } from "./Polity/Polity";
+import {
+  IInstitutionDecider, IManagementAction, IManagementRecord, ManagementActionHandler,
+  PASSIVE_DECIDER, SeasonPhase,
+} from "./Management/SeasonDecision";
 
 /**
  * SportWorld — agregado dueño del ESTADO DEL MUNDO de simulación.
@@ -30,8 +35,9 @@ import { ProfilesFactory } from "jl-sprt-match";
  *  - Temporada = año; el tiempo avanza en un solo sentido y es secuencial estricto
  *    (el año N+1 depende del cierre del año N). No hay temporadas en paralelo.
  *  - El calendario mueve el tiempo INTRA-temporada; la transición INTER-temporada
- *    (cerrar N → abrir N+1) es un paso EXPLÍCITO (futuro `closeSeason()`, Paso 4), no
- *    un evento del calendario.
+ *    (cerrar N → decidir → abrir N+1) es un paso EXPLÍCITO (`endSeason`,
+ *    `decideSeason`, `openNextSeason`; `closeSeason` hace los tres), no un evento del
+ *    calendario.
  *
  * NOTA Paso 1 (esqueleto): esta clase define estructura y accesores. El LOD (Paso 5) y
  * la transición de temporada (Paso 4) se agregan después. El nombre de un team NO
@@ -75,6 +81,14 @@ export class SportWorld {
   /** Torneos de la temporada en curso, por `idConfig`. */
   private _tournaments: Map<string, Tournament> = new Map();
 
+  // Mundo exterior (países) y gestión entre temporadas.
+  private _polities: Map<string, Polity> = new Map();
+  private _phase: SeasonPhase = 'in-season';
+  private _defaultDecider: IInstitutionDecider = PASSIVE_DECIDER;
+  private _deciders: Map<string, IInstitutionDecider> = new Map();
+  private _actionHandlers: Map<string, ManagementActionHandler> = new Map();
+  private _managementLog: IManagementRecord[] = [];
+
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
     this._currentSeason = season;
     this._seed = seed;
@@ -104,6 +118,35 @@ export class SportWorld {
   get ctx(): SimulationContext { return this._ctx; }
   /** Torneos de la temporada en curso. */
   get tournaments(): Tournament[] { return [...this._tournaments.values()]; }
+  /** Fase del ciclo de la temporada en curso. */
+  get seasonPhase(): SeasonPhase { return this._phase; }
+
+  // ==========================================================================
+  // Mundo exterior: países
+  // ==========================================================================
+
+  /** Agrega un país. Avanza un año por temporada al cerrarla (hasta el año que cerró). */
+  addPolity(p: Polity): boolean { return this.addUnique(this._polities, p.id, p); }
+  getPolities(): Polity[] { return [...this._polities.values()]; }
+  getPolity(id: string): Polity | undefined { return this._polities.get(id); }
+
+  // ==========================================================================
+  // Gestión: decisores y acciones
+  // ==========================================================================
+
+  /** Decisor de las instituciones que no tienen uno propio (por defecto, el pasivo). */
+  setDefaultDecider(d: IInstitutionDecider): void { this._defaultDecider = d; }
+  /** Decisor de una institución (por ejemplo, el de una persona desde la app). */
+  setInstitutionDecider(institutionId: string, d: IInstitutionDecider): void { this._deciders.set(institutionId, d); }
+  getInstitutionDecider(institutionId: string): IInstitutionDecider {
+    return this._deciders.get(institutionId) ?? this._defaultDecider;
+  }
+  /** Registra cómo se aplica un tipo de acción de gestión. */
+  registerManagementAction(kind: string, handler: ManagementActionHandler): void {
+    this._actionHandlers.set(kind, handler);
+  }
+  /** Todo lo decidido, temporada por temporada. */
+  get managementLog(): readonly IManagementRecord[] { return this._managementLog; }
 
   // ==========================================================================
   // Entidades geográficas
@@ -167,44 +210,82 @@ export class SportWorld {
   }
 
   /**
-   * Transición INTER-temporada (paso EXPLÍCITO, no evento del calendario). Cierra el
-   * año N y prepara el N+1. Ver SPORT_WORLD.md §1.6 y TOURNAMENT_TAXONOMY.md §4.
-   *
-   * Alcance actual: nivel FEDERACIÓN con clubes (lo único construible hoy). Los niveles
-   * confederación y organismo mundial quedan como enganche documentado.
+   * Transición INTER-temporada completa: `endSeason` → `decideSeason` →
+   * `openNextSeason`. Ver cada paso. Se mantiene para quien no necesita intervenir
+   * entre medio.
+   */
+  closeSeason(profileFor?: (federation: Federation) => AnySportProfile): void {
+    this.endSeason();
+    this.decideSeason();
+    this.openNextSeason(profileFor);
+  }
+
+  /**
+   * Cierra el año N (paso EXPLÍCITO, no evento del calendario; SPORT_WORLD.md §1.6).
    *
    *  1. Consolida los rankings finales (`tr_`) de los torneos corridos en el store
    *     (Tournament.getRelativeRank no persiste por sí solo).
    *  2. Por cada federación: `updateRankings` (ascensos/descensos). El historial por
    *     temporada ya lo mantiene el RankingStore (metadata.season).
-   *  3. Avanza `currentSeason` a N+1.
-   *  4. Crea los torneos del año N+1 desde `federation.createTournamentList()` y los
-   *     registra; sus eventos se agendan en el calendario del mundo (año N+1).
+   *  3. Cada país avanza hasta el año N.
    *
-   * Precondición: la temporada N ya se corrió (`runSeason`), por lo que los `tr_`
-   * existen. Si una federación no tiene LeagueSystem configurado, se omite.
-   *
-   * @param profileFor resuelve el profile de cada torneo. Por defecto, por el sport de
-   *   la primera institución miembro de la federación (todas comparten sport).
+   * Alcance: nivel FEDERACIÓN con clubes. Precondición: la temporada N ya se corrió.
    */
-  closeSeason(profileFor?: (federation: Federation) => AnySportProfile): void {
-    // 1. Consolidar rankings finales de los torneos de la temporada que cerró.
+  endSeason(): void {
+    this.requirePhase('in-season', 'endSeason');
     this._tournaments.forEach((t) => {
       const relative = t.getRelativeRank();
       this._rankings.set(relative.context, relative);
     });
-
-    // 2. Ascensos/descensos por federación (lee los tr_ del store).
     this.getFederations().forEach((fed) => {
       fed.updateRankings(this._rankings);
     });
+    this._polities.forEach((p) => {
+      if (p.year < this._currentSeason) p.runUntil(this._currentSeason);
+    });
+    this._phase = 'closed';
+  }
 
-    // 3. Avanzar la temporada.
+  /**
+   * Decisiones de gestión del cierre del año N: cada institución, en orden de id,
+   * le pide a su decisor las acciones y el mundo las aplica en el orden devuelto. Lo
+   * decidido queda en `managementLog`.
+   */
+  decideSeason(): IManagementRecord[] {
+    this.requirePhase('closed', 'decideSeason');
+    const season = this._currentSeason;
+    const random = this._random.fork(`management-${season}`);
+    const records: IManagementRecord[] = [];
+    const institutions = this.getInstitutions().sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    for (const institution of institutions) {
+      const decider = this.getInstitutionDecider(institution.id);
+      const actions: IManagementAction[] = decider.decide({
+        season, institution, world: this, random: random.fork(institution.id),
+      });
+      for (const action of actions) {
+        const handler = this._actionHandlers.get(action.kind);
+        if (!handler) throw new Error(`SportWorld.decideSeason: acción de gestión sin aplicador: '${action.kind}'`);
+        handler(this, institution, action);
+      }
+      records.push({ season, institutionId: institution.id, actions });
+    }
+    this._managementLog.push(...records);
+    this._phase = 'decided';
+    return records;
+  }
+
+  /** Abre el año N+1: avanza la temporada y crea sus torneos desde las federaciones. */
+  openNextSeason(profileFor?: (federation: Federation) => AnySportProfile): void {
+    this.requirePhase('decided', 'openNextSeason');
     this._currentSeason += 1;
-
-    // 4. Crear los torneos del nuevo año desde las federaciones (nivel clubes).
-    //    (Confederación / organismo mundial: enganche futuro, ver TOURNAMENT_TAXONOMY.)
     this.openSeasonTournaments(profileFor);
+    this._phase = 'in-season';
+  }
+
+  private requirePhase(expected: SeasonPhase, op: string): void {
+    if (this._phase !== expected) {
+      throw new Error(`SportWorld.${op}: la temporada está en la fase '${this._phase}', se esperaba '${expected}'`);
+    }
   }
 
   /**
@@ -212,8 +293,8 @@ export class SportWorld {
    * del mundo (nivel clubes). Publica el ranking vigente de cada federación como fuente
    * y agenda los eventos de los torneos en el calendario del mundo.
    *
-   * Se usa para sembrar la PRIMERA temporada y lo reutiliza `closeSeason` para el año
-   * N+1. Reinicia el registro de torneos de la temporada.
+   * Se usa para sembrar la PRIMERA temporada y lo reutiliza `openNextSeason` para el
+   * año N+1. Reinicia el registro de torneos de la temporada.
    */
   openSeasonTournaments(profileFor?: (federation: Federation) => AnySportProfile): void {
     this._tournaments = new Map();

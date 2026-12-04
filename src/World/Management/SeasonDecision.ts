@@ -1,0 +1,59 @@
+import type { IRandomSource } from "jl-sprt-core";
+import type { Institution } from "../../JSportModule/data/Entities/Institution";
+import type { SportWorld } from "../SportWorld";
+
+/**
+ * Decisiones de gestión entre temporadas (docs/GESTION.md §6, plan SPORTS_MANAGEMENT
+ * etapa 1, paso 1).
+ *
+ * Toda decisión de una institución pasa por un DECISOR con entrada y salida fijas:
+ * recibe el contexto de la temporada que cerró y devuelve una lista de acciones. El
+ * mundo las aplica. Así, el decisor de la simulación (personas con capacidades,
+ * sesgos y personalidad) y, más adelante, una persona desde la app son
+ * intercambiables.
+ */
+
+/**
+ * Una acción de gestión. Cada tipo (`kind`) se registra con su aplicador en el mundo
+ * (`SportWorld.registerManagementAction`); una acción sin aplicador es un error.
+ */
+export interface IManagementAction {
+  kind: string;
+  [key: string]: unknown;
+}
+
+/** Lo que ve un decisor al decidir. */
+export interface IInstitutionSeasonContext {
+  /** Temporada que acaba de cerrar. */
+  season: number;
+  institution: Institution;
+  /** El mundo, para leer rankings, la federación, el país... No se modifica desde acá. */
+  world: SportWorld;
+  /** Azar propio de esta institución en esta temporada. */
+  random: IRandomSource;
+}
+
+export interface IInstitutionDecider {
+  decide(ctx: IInstitutionSeasonContext): IManagementAction[];
+}
+
+/** Aplica una acción de un tipo sobre su institución. */
+export type ManagementActionHandler = (world: SportWorld, institution: Institution, action: IManagementAction) => void;
+
+/** Lo decidido por una institución en un cierre de temporada. */
+export interface IManagementRecord {
+  season: number;
+  institutionId: string;
+  actions: IManagementAction[];
+}
+
+/** El decisor que no hace nada: el mundo sigue como antes de la gestión. */
+export const PASSIVE_DECIDER: IInstitutionDecider = { decide: () => [] };
+
+/**
+ * Fase del ciclo de la temporada:
+ *  - `in-season`: la temporada está abierta (o por correr);
+ *  - `closed`: rankings consolidados, ascensos y descensos aplicados, el país avanzó;
+ *  - `decided`: las instituciones ya decidieron; falta abrir la siguiente.
+ */
+export type SeasonPhase = 'in-season' | 'closed' | 'decided';

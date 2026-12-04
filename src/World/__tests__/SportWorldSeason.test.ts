@@ -8,6 +8,8 @@ import { LeagueSystem, ILeagueSystemCreator } from "../../JSportModule/data/Enti
 import { TInitialCreator, TPhaseCreator } from "../../JSportModule/GeneralStageGraph/GSGCreators";
 import { ITournamentFromGSGData } from "../../JSportModule/GeneralStageGraph/tournamentFromGSG";
 import { initialTeam } from "jl-sprt-match";
+import { Polity } from "../Polity/Polity";
+import { IInstitutionDecider, IManagementAction } from "../Management/SeasonDecision";
 
 // -----------------------------------------------------------------------------
 // SportWorld — Paso 4: ciclo de temporada (runSeason + closeSeason) a nivel
@@ -193,5 +195,100 @@ describe("SportWorld - ciclo de temporada (federación, clubes)", () => {
     expect(base.length).toBeGreaterThan(0);
     const others = [2, 3, 4].map(resultsOfSeason);
     expect(others.some((r) => r !== base)).toBe(true);
+  });
+});
+
+describe("SportWorld - cerrar, decidir, abrir", () => {
+  const playSeason = (world: SportWorld) => { world.openSeasonTournaments(); world.runSeason(); };
+
+  it("las fases van en orden y fuera de orden fallan", () => {
+    const { world } = buildWorld();
+    playSeason(world);
+    expect(world.seasonPhase).toBe('in-season');
+    expect(() => world.decideSeason()).toThrow(/fase 'in-season'/);
+    expect(() => world.openNextSeason()).toThrow();
+    world.endSeason();
+    expect(world.seasonPhase).toBe('closed');
+    expect(world.currentSeason).toBe(SEASON);
+    expect(() => world.endSeason()).toThrow();
+    world.decideSeason();
+    expect(world.seasonPhase).toBe('decided');
+    world.openNextSeason();
+    expect(world.seasonPhase).toBe('in-season');
+    expect(world.currentSeason).toBe(SEASON + 1);
+    expect(world.tournaments.length).toBe(2);
+  });
+
+  it("en tres pasos da lo mismo que closeSeason", () => {
+    const run = (split: boolean) => {
+      const { world, federation } = buildWorld();
+      playSeason(world);
+      if (split) { world.endSeason(); world.decideSeason(); world.openNextSeason(); } else world.closeSeason();
+      world.runSeason();
+      world.closeSeason();
+      return federation.getRanking('S').getRankTable().map((r) => r.team.entity.id);
+    };
+    expect(run(true)).toEqual(run(false));
+  });
+
+  it("con el decisor pasivo cada institución deja un registro vacío", () => {
+    const { world, federation } = buildWorld();
+    federation.members.forEach((i) => world.addInstitution(i));
+    playSeason(world);
+    world.closeSeason();
+    expect(world.managementLog).toHaveLength(TOTAL);
+    expect(world.managementLog.every((r) => r.season === SEASON && r.actions.length === 0)).toBe(true);
+  });
+
+  it("las acciones de un decisor se aplican con su aplicador; sin aplicador, error", () => {
+    const { world, federation } = buildWorld();
+    federation.members.forEach((i) => world.addInstitution(i));
+    const seen: string[] = [];
+    const decider: IInstitutionDecider = {
+      decide: ({ institution, season }) => [{ kind: 'note', text: `${institution.id}@${season}` }],
+    };
+    world.setInstitutionDecider('C_W_I001', decider);
+    world.registerManagementAction('note', (_w, inst, action: IManagementAction) => { seen.push(`${inst.id}:${action.text}`); });
+    playSeason(world);
+    world.closeSeason();
+    expect(seen).toEqual([`C_W_I001:C_W_I001@${SEASON}`]);
+    expect(world.managementLog.find((r) => r.institutionId === 'C_W_I001')!.actions).toHaveLength(1);
+
+    world.setDefaultDecider({ decide: () => [{ kind: 'sin-aplicador' }] });
+    world.runSeason();
+    world.endSeason();
+    expect(() => world.decideSeason()).toThrow(/sin aplicador/);
+  });
+
+  it("el azar de cada decisor es propio y reproducible", () => {
+    const draws = () => {
+      const { world, federation } = buildWorld();
+      federation.members.forEach((i) => world.addInstitution(i));
+      const out: Record<string, number> = {};
+      world.setDefaultDecider({ decide: ({ institution, random }) => { out[institution.id] = random.next(); return []; } });
+      playSeason(world);
+      world.closeSeason();
+      return out;
+    };
+    const a = draws();
+    expect(a).toEqual(draws());
+    expect(new Set(Object.values(a)).size).toBe(TOTAL);
+  });
+
+  it("al cerrar, los países avanzan hasta el año que cerró", () => {
+    const { world } = buildWorld();
+    const records = [
+      { name: 'A', population: 50_000, areaKm2: 100, agglomeration: 'A' },
+      { name: 'B', population: 5_000, areaKm2: 900 },
+    ];
+    const p = new Polity(records, { id: 'P', name: 'P', seed: 1, startYear: SEASON - 3 });
+    world.addPolity(p);
+    playSeason(world);
+    world.closeSeason();
+    expect(p.year).toBe(SEASON);
+    expect(p.history).toHaveLength(3);
+    world.runSeason();
+    world.closeSeason();
+    expect(p.year).toBe(SEASON + 1);
   });
 });

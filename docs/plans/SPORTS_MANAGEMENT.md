@@ -82,6 +82,13 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
 `SportWorld` (paso anual al cerrar la temporada) para que la gestión lo lea.
 
 **Etapa 1 — Personas que deciden, época y planteles de la institución.**
+- **Paso 1, hecho: cerrar → decidir → abrir.** `SportWorld.closeSeason` se separó en
+  `endSeason` (rankings, ascensos y descensos, los países avanzan hasta el año que
+  cerró), `decideSeason` (cada institución, en orden de id, le pide acciones a su
+  decisor y el mundo las aplica con el aplicador registrado de cada tipo; todo queda en
+  `managementLog`) y `openNextSeason`. Las fases se validan. Por defecto el decisor es
+  pasivo, así que nada cambia para quien usa `closeSeason`. Código:
+  `src/World/Management/SeasonDecision.ts`.
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

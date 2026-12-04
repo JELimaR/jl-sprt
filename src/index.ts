@@ -93,6 +93,10 @@ export { SportServerAPI } from './JSportServerModule';
 export { Polity, backcastMunicipalities, parseMunicipalitiesCsv, DEFAULT_REGIME } from './World/Polity/Polity';
 export type { IMunicipalityRecord, IMunicipality, IPolityIndicators, IPolityEventRecord, IPolityOptions } from './World/Polity/Polity';
 export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
+
+// Gestión entre temporadas: decisores y acciones.
+export { PASSIVE_DECIDER } from './World/Management/SeasonDecision';
+export type { IManagementAction, IInstitutionSeasonContext, IInstitutionDecider, ManagementActionHandler, IManagementRecord, SeasonPhase } from './World/Management/SeasonDecision';
 export type { IPolityRegime, IHingeEventType, IHingeEffect } from './World/Polity/hingeEvents';
 // ElementController DTOs (contrato de la API de simulaciones de torneo).
 export type {
