@@ -150,6 +150,16 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   Medido en handball: la primera queda 0.7–1 punto debajo de la armada con los valores
   reales; con estimaciones se ficha tres veces más (maldición del ganador). Falta: la
   reserva dentro de la temporada.
+- **Paso 7, pendiente: aparición y difusión de prácticas** (se pasó al 8 primero).
+- **Paso 8, hecho (primera validación)** (`src/World/Validation/managedClubSimulation.ts`;
+  `GESTION.md` §8.1). La simulación de club con los planteles del modelo, en handball y
+  fútbol, con cuatro dirigencias. Decidir con estimaciones cuesta ≈ 0.7 puntos de nivel
+  en la primera en todas las semillas; entre una dirigencia hábil y una terca no hay
+  diferencia que se repita (la terquedad evita la maldición del ganador y pierde el
+  mercado). La rotación con estimaciones se parece a la real; hay demasiada cantera en la
+  primera y planteles algo viejos porque el mercado generado es débil. Para esto, la
+  personalidad entra en los planteles: el compromiso escala la ventaja de los que ya
+  estaban y la aversión al riesgo prefiere a los veteranos.
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

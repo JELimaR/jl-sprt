@@ -336,6 +336,66 @@ La simulación de club de 50 temporadas (jl-sprt-match) pasa a usar este modelo 
 
 Sin reglas estrictas: las tendencias son rangos, no límites.
 
+### 8.1 Primera validación (paso 8)
+
+Código: `src/World/Validation/managedClubSimulation.ts` (`simulateManagedClub`). Es la
+simulación de club de match con los planteles decididos por el mundo: una institución
+con todas sus categorías juega una liga de 10 (primeras rivales sin cantera, ida y
+vuelta) y entre temporadas su dirigencia renueva los planteles con lo que estima. Las
+rivales se renuevan en el mercado con los valores reales, así lo único que cambia entre
+variantes es quién decide en el club. Mundo moderno (tecnología llegada: scouting
+mundial, tres candidatos por puesto), sin presupuesto (cantera 44, mercado 45) y el mismo
+entrenador (nivel 50) en todos los equipos. 30 temporadas, se miden la 11 a la 30, 3
+semillas (las mismas en cada variante: misma liga y mismos planteles iniciales).
+
+Dirigencias:
+- **valores reales:** decide con las capacidades reales, sin sesgos ni personalidad
+  (la simulación de club de match);
+- **realista:** evaluación 50, compromiso y aversión al riesgo 0.5, sin sesgo de origen;
+- **hábil:** evaluación 85, compromiso 0.2, aversión al riesgo 0.4;
+- **terca:** evaluación 30, compromiso 0.95, aversión al riesgo 0.9, +4 a los de la casa.
+
+| | Handball: nivel de la primera | % de puntos | De la cantera | Debuts | Fichajes | Edad | Fútbol: nivel | % de puntos | De la cantera | Debuts | Fichajes | Edad |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Valores reales | 54.7 | 65 % | 12.1 de 16 | 1.3 | 0.7 | 28.7 | 54.1 | 59 % | 19.2 de 23 | 1.5 | 1.0 | 29.1 |
+| Realista | 53.9 | 52 % | 10.3 | 3.3 | 2.7 | 28.7 | 53.4 | 59 % | 16.4 | 4.1 | 2.7 | 29.4 |
+| Hábil | 54.1 | 56 % | 9.7 | 2.2 | 2.3 | 29.7 | 53.5 | 58 % | 15.6 | 3.2 | 3.0 | 29.8 |
+| Terca | 54.0 | 56 % | 15.8 | 3.4 | 0.1 | 28.9 | 53.6 | 56 % | 23.0 | 4.9 | 0.0 | 28.8 |
+
+Las rivales rinden 53.3 (handball) y 52.7 (fútbol). El error del nivel medio es ≈ 0.2,
+pero las temporadas de una semilla están correlacionadas: lo que se puede afirmar es lo
+que se repite en las tres semillas.
+
+- **Decidir con lo que se estima cuesta ≈ 0.7 puntos de nivel** en la primera, en las
+  tres semillas y en los dos deportes (handball +0.9, +0.6, +0.9; fútbol +0.6, +0.6,
+  +1.0 para los valores reales sobre la realista). En handball eso vale 13 puntos
+  porcentuales de los puntos de la liga; en fútbol, casi nada (el partido es más azaroso).
+- **La dirigencia importa poco, por ahora.** Hábil, realista y terca quedan a menos de
+  0.3 puntos entre sí, sin un orden que se repita en las semillas. Dos razones:
+  - quien decide suma su mirada a la del cuerpo técnico, que pesa más; su capacidad de
+    evaluar cambia poco el resultado (como en §6.1);
+  - la terquedad tiene un costo y un beneficio que se compensan: se queda con la cantera
+    y no ficha (0–0.1 fichajes por temporada), así que no mejora con el mercado, pero
+    tampoco cae en la maldición del ganador (fichar a los sobrestimados). La hábil ficha
+    2–3 por temporada.
+- **Rotación:** con estimaciones entran 6–7 jugadores por temporada a la primera de fútbol
+  (debuts y fichajes), contra 2.5 con los valores reales. Lo real en las ligas, del orden
+  de 5–8 altas por temporada en un plantel de 25: la rotación sale del error de estimar.
+- **Lo que no se parece a lo real:** demasiada cantera en la primera (16 de 23 en fútbol;
+  en las ligas grandes, del orden de un quinto formado en el club) y planteles algo
+  viejos (29–30 años; lo real, 26–27). Las dos cosas vienen del mercado: se genera a nivel
+  45 y la cantera formada llega a 51–54; las rivales no tienen cantera. Lo corrige el
+  mercado de jugadores entre instituciones (etapa 3) y el presupuesto en el bucle.
+- **Comparado con la simulación de club de match** (handball, liga de 16, un candidato
+  por puesto): primera 53.5, 7–8 de la cantera, 1.4 debuts y 1.1–1.7 fichajes. Con el
+  modelo y los valores reales, la cantera pesa más (12) porque las rivales también
+  eligen entre tres candidatos por puesto y el mercado se vuelve más exigente para todos.
+
+Para que la dirigencia pese, hace falta que decida más cosas (staff, presupuesto,
+paciencia con el entrenador: etapa 2) y que lo que decide tenga consecuencias más
+largas (mercado real, contratos: etapa 3). Falta medir con economía (el presupuesto en
+el mercado y la cantera) y con la época (un deporte que madura).
+
 ---
 
 ## 9. Preguntas abiertas
