@@ -24,6 +24,9 @@ import {
 } from "./Management/Economy";
 import { applySquadRenewal, matchMinutesOf, observeInstitutionPlayers, type ISquadRenewalRecord } from "./Management/squadRenewal";
 import { DevelopmentTable, type IPlayerBelief } from "./Management/PlayerBeliefs";
+import { HELPERS, assistantLevel, drawHelperLevel, helperCapacities, institutionHelperKinds, type HelperKind, type IHelper } from "./Management/Helpers";
+import { levelFromSpending } from "./Management/Squads";
+import { standardStaffMember } from "jl-sprt-core";
 import { facilitiesOf } from "./Management/practices";
 import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, attributedSurprise, expectedPerformance, positionValue, projectExpectation, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
 import { estimatedSeniorStrength, type ICoachShortlistEntry } from "./Management/coachDecider";
@@ -129,6 +132,8 @@ export class SportWorld {
   private _minutesAtOpen: Map<string, number> = new Map();
   private _capacitiesAtOpen: Map<string, { age: number; caps: Record<string, number> }> = new Map();
   private _development: Map<string, DevelopmentTable> = new Map();
+  private _helpers: Map<string, IHelper> = new Map();
+  private _helperLog: IHelper[] = [];
   private _squadLevels = { academy: 44, market: 45 };
 
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
@@ -499,6 +504,8 @@ export class SportWorld {
     const at = JDateTime.createFromHalfWeekOfYearAndYear((midSeasonHw ?? 108) as TypeHalfWeekOfYear, this._currentSeason, 'middle');
     team.replaceStaff(createCoachingStaff(inst.sport as TCoachedSport, { id: c.id, name: c.name, level: c.level }, { coachProfile: c.profile, coachStyle: c.profile }), at);
     this.applyInformationAccess(institutionId);
+    // Los ayudantes de la institución siguen; el asistente viene con el entrenador.
+    if (this._management.has(institutionId)) this.syncHelpers(institutionId, next);
   }
 
   /** Renueva el contrato del entrenador principal de una categoría (con un proyecto nuevo, si se arma). */
@@ -677,6 +684,87 @@ export class SportWorld {
       const project = this.projectOf(id);
       const target = projectExpectation(expected, project?.coachId === t.personId ? project : undefined, this._currentSeason);
       t.evaluation = updateCoachEvaluation(t.evaluation, attributedSurprise(d, perf - target), d.judgment.recency);
+    }
+  }
+
+  // ==========================================================================
+  // Ayudantes del cuerpo técnico (Helpers.ts)
+  // ==========================================================================
+
+  /** Los ayudantes vigentes de una institución. */
+  helpersOf(institutionId: string): IHelper[] {
+    return [...this._helpers.values()].filter((h) => h.institutionId === institutionId);
+  }
+  /** Todos los ayudantes que hubo (cada contratación). */
+  get helperLog(): readonly IHelper[] { return this._helperLog; }
+
+  /** Nivel de los ayudantes que puede contratar: el gasto en funcionamiento contra la mediana del deporte en el país. */
+  private helperMarketLevel(institutionId: string): number {
+    const m = this._management.get(institutionId), inst = this._institutions.get(institutionId);
+    const spend = (id: string) => { const b = this._economy.get(id)?.budget; return b ? b.total * b.shares.operations : undefined; };
+    const peers = [...this._management.values()].filter((x) => x.polityId === m?.polityId && this._institutions.get(x.institutionId)?.sport === inst?.sport)
+      .map((x) => spend(x.institutionId)).filter((x): x is number => x !== undefined).sort((a, b) => a - b);
+    const ref = peers.length ? (peers.length % 2 ? peers[(peers.length - 1) / 2] : (peers[peers.length / 2 - 1] + peers[peers.length / 2]) / 2) : undefined;
+    return levelFromSpending(HELPERS.baseLevel, spend(institutionId), ref, HELPERS.perDoubling, HELPERS.cap);
+  }
+
+  /**
+   * Pone al día los ayudantes de cada categoría de una institución (al abrir la temporada y
+   * cuando cambia un entrenador): los que corresponden según sus prácticas, los contratos
+   * que vencen (se lo reemplaza si aparece uno mejor) y el asistente del entrenador de la
+   * primera; y los suma al cuerpo técnico de cada team.
+   * @param season temporada desde la que rigen (por defecto, la en curso).
+   */
+  private syncHelpers(institutionId: string, season = this._currentSeason): void {
+    const inst = this._institutions.get(institutionId);
+    if (!inst || !(COACHED_SPORTS as readonly string[]).includes(inst.sport)) return;
+    const has = (p: PracticeId) => this.hasPractice(institutionId, p);
+    const market = this.helperMarketLevel(institutionId);
+    for (const c of inst.categories) {
+      const want = new Set<HelperKind>(institutionHelperKinds(c, has));
+      const coach = this.coachOf(institutionId, c);
+      if (c === 'S' && has('professionalism') && coach) want.add('assistant-coach');
+      for (const kind of ['assistant-coach', 'fitness-coach', 'analyst'] as HelperKind[]) {
+        const key = `${institutionId}|${c}|${kind}`;
+        const current = this._helpers.get(key);
+        if (!want.has(kind)) { this._helpers.delete(key); continue; }
+        let next = current;
+        if (kind === 'assistant-coach') {
+          const id = `${coach!.id}/asistente`;
+          if (current?.id !== id) {
+            const r = createRandomSource(id).next;
+            const level = assistantLevel(coach!.level, r);
+            next = { id, kind, institutionId, category: c, level, capacities: helperCapacities(kind, level, r), from: season, until: this.currentCoachTenure(institutionId, c)?.contractUntil ?? season };
+          }
+        } else if (!current || current.until < season) {
+          const id = `${institutionId}/${c}/${kind}/${season}`;
+          const r = this._random.fork(`helper-${id}`).next;
+          const level = drawHelperLevel(market, r);
+          if (!current || level > current.level) {
+            next = { id, kind, institutionId, category: c, level, capacities: helperCapacities(kind, level, r), from: season, until: season + HELPERS.contractSeasons - 1 };
+          } else next = { ...current, until: season + HELPERS.contractSeasons - 1 };
+        }
+        if (next !== current) {
+          this._helpers.set(key, next!);
+          if (!current || next!.id !== current.id) this._helperLog.push(next!);
+        }
+      }
+      this.attachHelpers(institutionId, c);
+    }
+  }
+
+  /** Deja en el cuerpo técnico del team de la categoría exactamente a sus ayudantes vigentes. */
+  private attachHelpers(institutionId: string, c: TypeCategory): void {
+    const team = this._institutions.get(institutionId)?.getTeam(c) as unknown as
+      { staff?: { coaching?: { staff: { members: { id: string; kind: string }[]; add(m: unknown): void; remove(id: string): void } } } } | undefined;
+    const staff = team?.staff?.coaching?.staff;
+    if (!staff) return;
+    const helpers = [...this._helpers.values()].filter((h) => h.institutionId === institutionId && h.category === c);
+    const ids = new Set(helpers.map((h) => h.id));
+    for (const m of staff.members) if (m.kind !== 'head-coach' && !ids.has(m.id)) staff.remove(m.id);
+    const present = new Set(staff.members.map((m) => m.id));
+    for (const h of helpers) {
+      if (!present.has(h.id)) staff.add(standardStaffMember(h.kind, { id: h.id, name: h.kind }, h.capacities as never));
     }
   }
 
@@ -1134,6 +1222,7 @@ export class SportWorld {
   openSeasonTournaments(profileFor?: (federation: Federation) => AnySportProfile): void {
     this._tournaments = new Map();
     for (const id of this._management.keys()) this.applyInformationAccess(id);
+    for (const id of [...this._management.keys()].sort()) this.syncHelpers(id);
     this.syncManagedTeams(1);
     this.markMinutesAtOpen();
     this.setSeasonExpectations();

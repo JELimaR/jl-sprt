@@ -1,3 +1,4 @@
+import type { PracticeId } from "../Sport/SportState";
 import { JDate, JDateTime, type TypeHalfWeekOfYear } from "jl-calendar";
 import { createRandomSource, CATEGORIES, type TypeCategory } from "jl-sprt-core";
 import { CLUB_SPORTS, ProfilesFactory, bestSlot, initialTeam, roundRobin, scoreValue, type IClubPlayer, type TSport } from "jl-sprt-match";
@@ -41,6 +42,13 @@ export interface IManagedClubOptions {
    * sorteada). Sin esto, todos los entrenadores son de nivel 50 para siempre.
    */
   coaches?: boolean;
+  /**
+   * Las prácticas de todas las instituciones (por defecto, las que el país tiene adoptadas: todas).
+   * Sin preparación física ni análisis del rival, no hay preparadores físicos ni analistas.
+   */
+  practices?: PracticeId[];
+  /** Las del club, si son otras (para medir lo que hace una práctica). */
+  clubPractices?: PracticeId[];
   /** Quién decide en el club: con los valores reales, o una persona (con lo que se le fija). */
   decider: 'perfect' | {
     evaluation?: number;
@@ -133,13 +141,13 @@ export function simulateManagedClub(
     return inst;
   };
   const club = newInstitution('club', CATEGORIES);
-  world.setupInstitutionManagement('club', { polityId: 'P', president: clubDirector(O.seed, O.firstSeason, O.decider) });
+  world.setupInstitutionManagement('club', { polityId: 'P', practices: O.clubPractices ?? O.practices, president: clubDirector(O.seed, O.firstSeason, O.decider) });
   const squads = squadRenewalDecider({ perfectInformation: O.decider === 'perfect' });
   world.setInstitutionDecider('club', O.coaches ? combineDeciders(squads, coachDecider({ perfectInformation: O.decider === 'perfect' })) : squads);
   const rivals = Array.from({ length: O.leagueSize - 1 }, (_, k) => {
     const id = `r${String(k).padStart(2, '0')}`;
     const inst = newInstitution(id, ['S']);
-    world.setupInstitutionManagement(id, { polityId: 'P', president: drawDirector(createRandomSource(`${O.seed}/${id}`), { id: `${id}-dir`, level: 50, season: O.firstSeason }) });
+    world.setupInstitutionManagement(id, { polityId: 'P', practices: O.practices, president: drawDirector(createRandomSource(`${O.seed}/${id}`), { id: `${id}-dir`, level: 50, season: O.firstSeason }) });
     const squads = squadRenewalDecider({ perfectInformation: true });
     world.setInstitutionDecider(id, O.coaches ? combineDeciders(squads, coachDecider()) : squads);
     return inst;
