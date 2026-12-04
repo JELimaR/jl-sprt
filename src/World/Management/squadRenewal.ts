@@ -9,7 +9,7 @@ import type { ScoutingRange } from "../Technology/technology";
 import { evaluationNoise, sportingDecisionMaker, type IDirector, type PlayerFamily } from "./Directors";
 import { MEDIA_VISIBILITY, mediaBias, signingBiasOf } from "./mediaAmbience";
 import { contractWeightOf, offeredContractLength, playerSalary } from "./PlayerContracts";
-import { beliefFromSigning, updateBelief } from "./PlayerBeliefs";
+import { beliefFromSigning, updateBelief, type DevelopmentTable } from "./PlayerBeliefs";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
 import { combinedEstimate, estimatedView, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
@@ -326,6 +326,7 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
 export function observeInstitutionPlayers(
   world: SportWorld, institutionId: string, random: IRandomSource,
   minutesAtOpen: ReadonlyMap<string, number>, teamSurprise?: number,
+  development?: DevelopmentTable,
 ): void {
   const inst = world.getInstitution(institutionId);
   const m = world.getInstitutionManagement(institutionId);
@@ -346,8 +347,11 @@ export function observeInstitutionPlayers(
     for (const p of members) {
       const prior = world.playerBelief(institutionId, p.id);
       const homegrown = world.homegrownOf(p.id) === institutionId || (world.homegrownOf(p.id) === undefined && c !== 'S');
+      const age = p.ageAt(end) ?? (c === 'S' ? 26 : 16);
+      const gap = prior ? Math.max(1, season - prior.season) : 0;
       world.setPlayerBelief(institutionId, p.id, updateBelief(prior, d, {
-        real: p.system.capacities, age: p.ageAt(end) ?? (c === 'S' ? 26 : 16), homegrown, category: c,
+        real: p.system.capacities, age, homegrown, category: c,
+        expectedChange: prior && development ? development.expected(age - gap, gap, Object.keys(prior.mean)) : undefined,
         minutesShare: most > 0 ? played.get(p.id)! / most : 0,
         coach: coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined,
         teamSurprise, signedByDecider: prior?.signedBy === d.id,

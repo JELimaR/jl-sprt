@@ -105,7 +105,7 @@ export {
 } from './World/Management/practices';
 export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
 export { PLAYER_CONTRACTS, offeredContractLength, contractWeightOf, playerSalary, releaseCost, type IPlayerContract } from './World/Management/PlayerContracts';
-export { PLAYER_BELIEFS, updateBelief, beliefFromSigning, beliefDrift, priorWeight, matchExposure, readingBias, type IPlayerBelief, type ISeasonObservation } from './World/Management/PlayerBeliefs';
+export { PLAYER_BELIEFS, updateBelief, beliefFromSigning, beliefDrift, priorWeight, matchExposure, readingBias, DevelopmentTable, type IPlayerBelief, type ISeasonObservation } from './World/Management/PlayerBeliefs';
 export {
   COACH_MARKET, COACH_DISMISSAL, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
   positionValue, coachSalary, updateCoachEvaluation, attributedSurprise, projectPlanOf, projectExpectation, dismissalThreshold, expectedPerformance,

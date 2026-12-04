@@ -9,7 +9,7 @@ import { Polity } from "../../Polity/Polity";
 import { SportState } from "../../Sport/SportState";
 import { SQUAD_RENEWAL_DECIDER } from "../squadRenewal";
 import { drawDirector, type IDirector, type PlayerFamily } from "../Directors";
-import { matchExposure, priorWeight, readingBias, updateBelief, type ISeasonObservation } from "../PlayerBeliefs";
+import { DevelopmentTable, matchExposure, priorWeight, readingBias, updateBelief, type ISeasonObservation } from "../PlayerBeliefs";
 
 const neutral = (over: Partial<{ evaluation: number; commitment: number; recency: number }> = {}): IDirector => {
   const d = drawDirector(createRandomSource("d"), { id: "d", level: 50, season: 2200 });
@@ -70,6 +70,21 @@ describe("lo que se cree de los jugadores", () => {
       return t / 200;
     };
     expect(after(neutral({ commitment: 1, recency: 0.2 }))).toBeLessThan(after(neutral({ commitment: 0, recency: 0.8 })) - 4);
+  });
+
+  it("se espera la mejora típica de la edad", () => {
+    const t = new DevelopmentTable();
+    for (let k = 0; k < 50; k++) { t.record(19, { technical: 4 }); t.record(20, { technical: 2 }); t.record(31, { technical: -1 }); }
+    expect(t.expected(19, 2, ["technical"]).technical).toBeCloseTo(6);
+    expect(t.expected(31, 1, ["technical", "physical"])).toEqual({ technical: -1, physical: 0 });
+    const d = neutral();
+    const start = { mean: { technical: 40, physical: 60, cognitive: 60, psychological: 60 }, sd: { technical: 3, physical: 3, cognitive: 3, psychological: 3 }, season: 2199 };
+    const mean = (expectedChange?: Record<string, number>) => {
+      let x = 0;
+      for (let k = 0; k < 200; k++) x += updateBelief(start, d, obs({ age: 20, real: { ...obs().real, technical: 46 }, expectedChange }), 2200, familyOf, createRandomSource(`x${k}`).next).mean.technical;
+      return x / 200;
+    };
+    expect(mean({ technical: 6 })).toBeGreaterThan(mean() + 1.5);
   });
 
   it("en el mundo: al cerrar, cree algo de cada uno; el que ficha llega con lo estimado; el que se va, se olvida", () => {

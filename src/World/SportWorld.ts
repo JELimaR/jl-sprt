@@ -23,7 +23,7 @@ import {
   attraction, runSeasonEconomy, spendingLimit,
 } from "./Management/Economy";
 import { applySquadRenewal, matchMinutesOf, observeInstitutionPlayers, type ISquadRenewalRecord } from "./Management/squadRenewal";
-import type { IPlayerBelief } from "./Management/PlayerBeliefs";
+import { DevelopmentTable, type IPlayerBelief } from "./Management/PlayerBeliefs";
 import { facilitiesOf } from "./Management/practices";
 import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, attributedSurprise, expectedPerformance, positionValue, projectExpectation, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
 import { estimatedSeniorStrength, type ICoachShortlistEntry } from "./Management/coachDecider";
@@ -127,6 +127,8 @@ export class SportWorld {
   private _reportedResults: Map<string, number> = new Map();
   private _beliefs: Map<string, Map<string, IPlayerBelief>> = new Map();
   private _minutesAtOpen: Map<string, number> = new Map();
+  private _capacitiesAtOpen: Map<string, { age: number; caps: Record<string, number> }> = new Map();
+  private _development: Map<string, DevelopmentTable> = new Map();
   private _squadLevels = { academy: 44, market: 45 };
 
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
@@ -691,16 +693,23 @@ export class SportWorld {
     if (!m) this._beliefs.set(institutionId, (m = new Map()));
     m.set(playerId, belief);
   }
+  /** Lo que se sabe de cómo cambian los jugadores de un deporte por edad (se aprende de los del mundo). */
+  developmentOf(sport: string): DevelopmentTable | undefined { return this._development.get(sport); }
   forgetPlayerBelief(institutionId: string, playerId: string): void { this._beliefs.get(institutionId)?.delete(playerId); }
 
   /** Minutos de partido de cada jugador de las instituciones con dirigencia al abrir la temporada. */
   private markMinutesAtOpen(): void {
     this._minutesAtOpen.clear();
+    this._capacitiesAtOpen.clear();
     for (const id of this._management.keys()) {
       const inst = this._institutions.get(id);
       for (const c of inst?.categories ?? []) {
         const team = inst!.getTeam(c) as unknown as { squad?: { members: Parameters<typeof matchMinutesOf>[0][] } };
-        for (const p of team.squad?.members ?? []) this._minutesAtOpen.set(p.id, matchMinutesOf(p));
+        for (const p of team.squad?.members ?? []) {
+          this._minutesAtOpen.set(p.id, matchMinutesOf(p));
+          const age = p.ageAt(JDateTime.createFromHalfWeekOfYearAndYear(1 as TypeHalfWeekOfYear, this._currentSeason, 'middle'));
+          if (age !== undefined) this._capacitiesAtOpen.set(p.id, { age, caps: { ...p.system.capacities } });
+        }
       }
     }
   }
@@ -708,10 +717,26 @@ export class SportWorld {
   /** Al cerrar: cada institución con dirigencia actualiza lo que cree de los suyos con lo que vio. */
   private observePlayers(results: Map<string, number>): void {
     const random = this._random.fork(`observe-${this._currentSeason}`);
+    // Lo que se sabe del deporte: cuánto cambiaron en la temporada los jugadores de cada edad.
+    for (const id of this._management.keys()) {
+      const inst = this._institutions.get(id);
+      if (!inst) continue;
+      let table = this._development.get(inst.sport);
+      if (!table) this._development.set(inst.sport, (table = new DevelopmentTable()));
+      for (const c of inst.categories) {
+        const team = inst.getTeam(c) as unknown as { squad?: { members: Parameters<typeof matchMinutesOf>[0][] } };
+        for (const p of team.squad?.members ?? []) {
+          const before = this._capacitiesAtOpen.get(p.id);
+          if (!before) continue;
+          const now = p.system.capacities as Record<string, number>;
+          table.record(before.age, Object.fromEntries(Object.keys(before.caps).map((k) => [k, now[k] - before.caps[k]])));
+        }
+      }
+    }
     for (const id of [...this._management.keys()].sort()) {
       const expected = this._expectations.get(id), perf = results.get(id);
       const surprise = expected !== undefined && perf !== undefined ? perf - expected : undefined;
-      observeInstitutionPlayers(this, id, random.fork(id), this._minutesAtOpen, surprise);
+      observeInstitutionPlayers(this, id, random.fork(id), this._minutesAtOpen, surprise, this._development.get(this._institutions.get(id)?.sport ?? ''));
     }
   }
 

@@ -16,9 +16,10 @@ import type { TypeCategory } from "jl-sprt-core";
  *   más visible es la categoría (la primera se mira, las formativas poco) y cuanto más
  *   visible es la familia (lo técnico se ve en un partido; lo cognitivo y lo psicológico,
  *   poco). Sin minutos, igual lo ve algo (entrenamientos, comentarios).
- * - **Entre temporadas** el jugador cambia (crece, se desarrolla, declina): la duda crece
- *   (más en los jóvenes), y lo que se creía queda igual: al que mejora rápido se lo
- *   subestima un tiempo.
+ * - **Entre temporadas** el jugador cambia (crece, se desarrolla, declina): lo que se creía
+ *   se corre por lo que cambia en promedio uno de su edad (lo que se sabe del deporte: la
+ *   media de lo que cambiaron los jugadores del mundo a esa edad, `DevelopmentTable`), y la
+ *   duda crece (más en los jóvenes, que se apartan más del promedio).
  * - **Sesgos al leer lo que vio:**
  *   - *halo*: si a la primera le fue mejor que lo esperado, todos los que jugaron parecen
  *     mejores (y peores, si le fue peor); menos en quien sabe evaluar;
@@ -30,7 +31,7 @@ import type { TypeCategory } from "jl-sprt-core";
  *   ganador: se ficha al que parecía mejor).
  *
  * Falta: la visibilidad por puesto (el goleador se ve más que el defensor), que necesita
- * del deporte qué capacidades se lucen en cada puesto; y que se espere la mejora por edad.
+ * del deporte qué capacidades se lucen en cada puesto.
  */
 
 export interface IPlayerBelief {
@@ -105,6 +106,11 @@ export interface ISeasonObservation {
   /** Resultado de la primera contra lo esperado (−1 a 1). */
   teamSurprise?: number;
   signedByDecider: boolean;
+  /**
+   * Lo que se espera que haya cambiado cada capacidad desde la última vez que se lo vio (la
+   * mejora o el declive típicos de su edad: `developmentExpectation`). Sin valor, nada.
+   */
+  expectedChange?: Record<string, number>;
 }
 
 /**
@@ -140,7 +146,8 @@ export function updateBelief(
     if (pm === undefined || !prior) { mean[k] = Math.max(0, y); sdByFamily[family] = Math.max(sdByFamily[family] ?? 0, 1 / Math.sqrt(tauY)); continue; }
     const sdP = Math.sqrt(prior.sd[family] ** 2 + drift ** 2);
     const tauP = 1 / sdP ** 2;
-    mean[k] = Math.max(0, (k0 * tauP * pm + tauY * y) / (k0 * tauP + tauY));
+    const pmNow = pm + (o.expectedChange?.[k] ?? 0);
+    mean[k] = Math.max(0, (k0 * tauP * pmNow + tauY * y) / (k0 * tauP + tauY));
     sdByFamily[family] = Math.max(sdByFamily[family] ?? 0, 1 / Math.sqrt(tauP + tauY));
   }
   const sd = Object.fromEntries((['physical', 'technical', 'cognitive', 'psychological'] as const)
@@ -154,4 +161,35 @@ export function beliefFromSigning(estimate: Record<string, number>, sd: number, 
     mean: { ...estimate }, season, signedBy,
     sd: { physical: sd, technical: sd, cognitive: sd, psychological: sd },
   };
+}
+
+/**
+ * Lo que cambia en promedio cada capacidad en una temporada, por edad: lo que se sabe del
+ * deporte. Se aprende de los jugadores de las instituciones con dirigencia (lo que cambiaron
+ * de verdad de una apertura a la otra), con media móvil (las últimas ~`window` observaciones
+ * por edad y capacidad), así sigue a la época.
+ */
+export class DevelopmentTable {
+  private readonly cells = new Map<string, { mean: number; n: number }>();
+  constructor(readonly window = 300) {}
+  /** Registra lo que cambió un jugador de esa edad (al empezar la temporada) en una temporada. */
+  record(age: number, delta: Record<string, number>): void {
+    for (const [k, d] of Object.entries(delta)) {
+      const key = `${Math.round(age)}|${k}`;
+      const c = this.cells.get(key) ?? { mean: 0, n: 0 };
+      c.n = Math.min(this.window, c.n + 1);
+      c.mean += (d - c.mean) / c.n;
+      this.cells.set(key, c);
+    }
+  }
+  /** Lo que se espera que cambie de los `fromAge` a los `fromAge + seasons` (sin datos, 0). */
+  expected(fromAge: number, seasons: number, keys: readonly string[]): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const k of keys) {
+      let x = 0;
+      for (let s = 0; s < seasons; s++) x += this.cells.get(`${Math.round(fromAge) + s}|${k}`)?.mean ?? 0;
+      out[k] = x;
+    }
+    return out;
+  }
 }
