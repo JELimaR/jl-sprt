@@ -76,6 +76,14 @@ const median = (xs: number[]) => {
  * y, en la propia (`ownInstitutionId`), su sesgo por los de la casa. Así, quien sobrevalora
  * lo suyo espera más de lo que el plantel da, y se lo cobra al entrenador.
  */
+/** El jugador con las capacidades que se le creen. */
+function believedView(p: IClubPlayer, mean: Record<string, number>): IClubPlayer {
+  const view = Object.create(p) as IClubPlayer;
+  Object.defineProperty(view, 'system', { value: { ...p.system, capacities: { ...p.system.capacities, ...mean } } });
+  Object.defineProperty(view, 'id', { value: p.id });
+  return view;
+}
+
 export function estimatedSeniorStrength(
   world: SportWorld, institutionId: string, d: IDirector, random: IRandomSource, ownInstitutionId?: string,
 ): number | undefined {
@@ -91,7 +99,10 @@ export function estimatedSeniorStrength(
   for (const p of members) {
     const hype = mediaBias(d, { media, pressure, visibility: 1, hype: world.playerHype(p.id, season), family: 'physical' });
     const origin = institutionId === ownInstitutionId && world.homegrownOf(p.id) === institutionId ? d.judgment.originBias : 0;
-    total += bestSlot(S, p).rating + hype + origin;
+    // Los suyos, como cree que son (con sus sesgos de lectura); los de afuera, por lo que se ve.
+    const b = institutionId === ownInstitutionId ? world.playerBelief(institutionId, p.id) : undefined;
+    const rating = b ? bestSlot(S, believedView(p, b.mean)).rating : bestSlot(S, p).rating;
+    total += rating + hype + (b ? 0 : origin);
   }
   return total / members.length + (evaluationNoise(d) / 3) * gauss(random.next);
 }

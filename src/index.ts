@@ -105,6 +105,7 @@ export {
 } from './World/Management/practices';
 export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
 export { PLAYER_CONTRACTS, offeredContractLength, contractWeightOf, playerSalary, releaseCost, type IPlayerContract } from './World/Management/PlayerContracts';
+export { PLAYER_BELIEFS, updateBelief, beliefFromSigning, beliefDrift, priorWeight, matchExposure, readingBias, type IPlayerBelief, type ISeasonObservation } from './World/Management/PlayerBeliefs';
 export {
   COACH_MARKET, COACH_DISMISSAL, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
   positionValue, coachSalary, updateCoachEvaluation, attributedSurprise, projectPlanOf, projectExpectation, dismissalThreshold, expectedPerformance,
@@ -122,7 +123,7 @@ export { planSquads, squadPlanParamsOf, combinedEstimate, levelFromSpending, DEF
 export type { ISquadPlan, ISquadPlanParams, ISquadPlayerView } from './World/Management/Squads';
 export { simulateManagedClub, DEFAULT_MANAGED_CLUB_OPTIONS } from './World/Validation/managedClubSimulation';
 export type { IManagedClubOptions, IManagedSeasonRecord } from './World/Validation/managedClubSimulation';
-export { proposeSquadRenewal, applySquadRenewal, SQUAD_RENEWAL_DECIDER, squadRenewalDecider } from './World/Management/squadRenewal';
+export { proposeSquadRenewal, applySquadRenewal, SQUAD_RENEWAL_DECIDER, squadRenewalDecider, observeInstitutionPlayers, matchMinutesOf } from './World/Management/squadRenewal';
 export type { ISquadRenewalAction, ISquadRenewalRecord } from './World/Management/squadRenewal';
 export {
   BUDGET_ITEMS, DEFAULT_BUDGET_SHARES, ECONOMY_PARAMS, attraction, updateReputation, spendShare, followerTargets,

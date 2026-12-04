@@ -22,7 +22,8 @@ import {
   BUDGET_ITEMS, BudgetItem, DEFAULT_BUDGET_SHARES, IEconomyEntry, IEconomyRecord, IInstitutionEconomyState, IReputation,
   attraction, runSeasonEconomy, spendingLimit,
 } from "./Management/Economy";
-import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadRenewal";
+import { applySquadRenewal, matchMinutesOf, observeInstitutionPlayers, type ISquadRenewalRecord } from "./Management/squadRenewal";
+import type { IPlayerBelief } from "./Management/PlayerBeliefs";
 import { facilitiesOf } from "./Management/practices";
 import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, attributedSurprise, expectedPerformance, positionValue, projectExpectation, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
 import { estimatedSeniorStrength, type ICoachShortlistEntry } from "./Management/coachDecider";
@@ -124,6 +125,8 @@ export class SportWorld {
   private _expectations: Map<string, number> = new Map();
   private _playerContracts: Map<string, IPlayerContract> = new Map();
   private _reportedResults: Map<string, number> = new Map();
+  private _beliefs: Map<string, Map<string, IPlayerBelief>> = new Map();
+  private _minutesAtOpen: Map<string, number> = new Map();
   private _squadLevels = { academy: 44, market: 45 };
 
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
@@ -676,6 +679,43 @@ export class SportWorld {
   }
 
   // ==========================================================================
+  // Lo que cada institución cree de sus jugadores (PlayerBeliefs.ts)
+  // ==========================================================================
+
+  /** Lo que la institución cree de un jugador suyo (sin creencia: todavía no lo vio una temporada). */
+  playerBelief(institutionId: string, playerId: string): Readonly<IPlayerBelief> | undefined {
+    return this._beliefs.get(institutionId)?.get(playerId);
+  }
+  setPlayerBelief(institutionId: string, playerId: string, belief: IPlayerBelief): void {
+    let m = this._beliefs.get(institutionId);
+    if (!m) this._beliefs.set(institutionId, (m = new Map()));
+    m.set(playerId, belief);
+  }
+  forgetPlayerBelief(institutionId: string, playerId: string): void { this._beliefs.get(institutionId)?.delete(playerId); }
+
+  /** Minutos de partido de cada jugador de las instituciones con dirigencia al abrir la temporada. */
+  private markMinutesAtOpen(): void {
+    this._minutesAtOpen.clear();
+    for (const id of this._management.keys()) {
+      const inst = this._institutions.get(id);
+      for (const c of inst?.categories ?? []) {
+        const team = inst!.getTeam(c) as unknown as { squad?: { members: Parameters<typeof matchMinutesOf>[0][] } };
+        for (const p of team.squad?.members ?? []) this._minutesAtOpen.set(p.id, matchMinutesOf(p));
+      }
+    }
+  }
+
+  /** Al cerrar: cada institución con dirigencia actualiza lo que cree de los suyos con lo que vio. */
+  private observePlayers(results: Map<string, number>): void {
+    const random = this._random.fork(`observe-${this._currentSeason}`);
+    for (const id of [...this._management.keys()].sort()) {
+      const expected = this._expectations.get(id), perf = results.get(id);
+      const surprise = expected !== undefined && perf !== undefined ? perf - expected : undefined;
+      observeInstitutionPlayers(this, id, random.fork(id), this._minutesAtOpen, surprise);
+    }
+  }
+
+  // ==========================================================================
   // Contratos de los jugadores (PlayerContracts.ts)
   // ==========================================================================
 
@@ -1003,6 +1043,7 @@ export class SportWorld {
     this.syncManagedTeams(108);
     const results = this.seasonResults();
     this.evaluateCoaches(results);
+    this.observePlayers(results);
     this.closeAmbience(results);
     this.closeEconomy(results);
     this._phase = 'closed';
@@ -1069,6 +1110,7 @@ export class SportWorld {
     this._tournaments = new Map();
     for (const id of this._management.keys()) this.applyInformationAccess(id);
     this.syncManagedTeams(1);
+    this.markMinutesAtOpen();
     this.setSeasonExpectations();
     this.getFederations().forEach((fed) => {
       const creators = fed.createTournamentList();

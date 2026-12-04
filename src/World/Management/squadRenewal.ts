@@ -6,9 +6,10 @@ import type { Institution } from "../../JSportModule/data/Entities/Institution";
 import { formationEraOf } from "../Sport/formationEra";
 import { institutionFormationEra } from "./practices";
 import type { ScoutingRange } from "../Technology/technology";
-import { sportingDecisionMaker, type IDirector, type PlayerFamily } from "./Directors";
+import { evaluationNoise, sportingDecisionMaker, type IDirector, type PlayerFamily } from "./Directors";
 import { MEDIA_VISIBILITY, mediaBias, signingBiasOf } from "./mediaAmbience";
 import { contractWeightOf, offeredContractLength, playerSalary } from "./PlayerContracts";
+import { beliefFromSigning, updateBelief } from "./PlayerBeliefs";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
 import { combinedEstimate, estimatedView, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
@@ -45,6 +46,10 @@ export interface ISquadRenewalAction extends IManagementAction {
    * Vacío sin profesionalismo (amateurs).
    */
   contracts: Map<string, { length: number; relativeValue: number }>;
+  /** Lo que estimó de los que ficha y su duda (sin la prensa): la creencia con que llegan. */
+  signingEstimates?: Map<string, { estimate: Record<string, number>; sd: number }>;
+  /** Quien decidió (para el autoservicio). */
+  decidedBy?: string;
   /** Niveles con que se generaron los candidatos y los chicos. */
   marketLevel: number;
   academyLevel: number;
@@ -153,6 +158,12 @@ export function proposeSquadRenewal(
   const withMedia = (estimate: Record<string, number>, p: IClubPlayer, visibility: number) =>
     addMediaBias(decider, estimate, familyOf, { media, pressure, visibility, hype: world.playerHype(p.id, season) });
 
+  // Lo que cree de los suyos (lo que vio, temporada a temporada: PlayerBeliefs.ts); sin
+  // creencia (todavía no los vio jugar una temporada), una estimación de una vez.
+  const believed = (p: IClubPlayer) => {
+    const b = world.playerBelief(institutionId, p.id);
+    return b ? { ...p.system.capacities, ...b.mean } : undefined;
+  };
   const est = random.fork('estimates');
   const players = new Map<string, IClubPlayer>();
   const views: ISquadPlayerView[] = [];
@@ -169,7 +180,7 @@ export function proposeSquadRenewal(
         player: p, age, category: c, homegrown, wasSenior: c === 'S',
         contractRemaining: contract && contract.institutionId === institutionId ? contract.until - world.currentSeason : undefined,
         estimate: opts.perfectInformation ? { ...p.system.capacities }
-          : withMedia(combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
+          : withMedia(believed(p) ?? combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
             coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined), p, MEDIA_VISIBILITY[c]),
       });
     }
@@ -193,15 +204,22 @@ export function proposeSquadRenewal(
   const pool = { memberIds: candidates.map((p) => p.id), member: (id: string) => candidates.find((p) => p.id === id)! };
   const scoutEst = senior?.coaching?.observeOpponent?.(pool, est.fork('scouting'));
   const scoutSpread = senior?.coaching?.scoutingSpread?.() ?? 0;
+  const scoutSpreadKnown = () => scoutEst !== undefined;
+  const rawEstimates = new Map<string, Record<string, number>>();
+  const sdMarket = (() => {
+    const sdD = evaluationNoise(decider);
+    if (!scoutSpreadKnown()) return sdD;
+    const wc = 1 / Math.max(scoutSpread, 0.5) ** 2, wd = 1 / sdD ** 2;
+    return 1 / Math.sqrt(wc + wd);
+  })();
   const market: ISquadPlayerView[] = candidates.map((p) => {
     players.set(p.id, p);
     const age = p.ageAt(start) ?? 26;
-    return {
-      player: p, age, category: 'S', homegrown: false, wasSenior: false,
-      estimate: opts.perfectInformation ? { ...p.system.capacities }
-        : withMedia(combinedEstimate(decider, p.system.capacities, age, false, familyOf, est.fork(`dir-${p.id}`).next,
-          scoutEst?.[p.id] ? { estimate: scoutEst[p.id], spread: scoutSpread } : undefined), p, MEDIA_VISIBILITY.S),
-    };
+    if (opts.perfectInformation) return { player: p, age, category: 'S', homegrown: false, wasSenior: false, estimate: { ...p.system.capacities } };
+    const raw = combinedEstimate(decider, p.system.capacities, age, false, familyOf, est.fork(`dir-${p.id}`).next,
+      scoutEst?.[p.id] ? { estimate: scoutEst[p.id], spread: scoutSpread } : undefined);
+    rawEstimates.set(p.id, { ...raw });
+    return { player: p, age, category: 'S', homegrown: false, wasSenior: false, estimate: withMedia(raw, p, MEDIA_VISIBILITY.S) };
   });
 
   // Con los valores reales, tampoco hay sesgos ni personalidad: el plan de la simulación de club.
@@ -234,7 +252,14 @@ export function proposeSquadRenewal(
       contracts.set(v.player.id, { relativeValue, length: offeredContractLength({ age: v.age, relativeValue, firstContract, goal }, neg.fork(v.player.id).next) });
     }
   }
-  return { kind: 'renew-squads', season, plan, players, intake, marketLevel, academyLevel, contracts };
+  // Lo que estimó de los que ficha (sin la prensa): con eso empieza a creer de ellos.
+  const signingEstimates = new Map<string, { estimate: Record<string, number>; sd: number }>();
+  const marketById = new Map(market.map((v) => [v.player.id, v]));
+  for (const id of plan.signed) {
+    const v = marketById.get(id)!;
+    signingEstimates.set(id, { estimate: opts.perfectInformation ? v.estimate : rawEstimates.get(id) ?? v.estimate, sd: sdMarket });
+  }
+  return { kind: 'renew-squads', season, plan, players, intake, marketLevel, academyLevel, contracts, signingEstimates, decidedBy: decider.id };
 }
 
 /** Aplica la renovación: cada categoría queda con lo decidido, más los chicos nuevos. */
@@ -255,6 +280,10 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
     contractCost += world.endPlayerContract(id, inst.id);
   }
   for (const id of a.plan.retired) world.endPlayerContract(id, inst.id, true);
+  for (const id of [...a.plan.released, ...a.plan.retired]) world.forgetPlayerBelief(inst.id, id);
+  for (const [id, e] of a.signingEstimates ?? []) {
+    world.setPlayerBelief(inst.id, id, beliefFromSigning(e.estimate, e.sd, world.currentSeason, a.decidedBy ?? ''));
+  }
   for (const c of inst.categories) {
     const team = teamOf(inst, c)!;
     for (const id of [...team.squad.memberIds]) team.squad.removeMember(id);
@@ -285,6 +314,51 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
     marketLevel: a.marketLevel as number, academyLevel: a.academyLevel as number,
     releasedUnderContract, contractCost,
   });
+}
+
+/**
+ * Al cerrar la temporada, lo que la institución ve de cada uno de sus jugadores: el cuerpo
+ * técnico de su categoría lo observa y quien decide lo ve jugar (según sus minutos); con
+ * eso actualiza lo que cree (PlayerBeliefs.ts).
+ * @param minutesAtOpen minutos de partido acumulados de cada jugador al abrir la temporada.
+ * @param teamSurprise resultado de la primera menos lo esperado (sin expectativa: sin halo).
+ */
+export function observeInstitutionPlayers(
+  world: SportWorld, institutionId: string, random: IRandomSource,
+  minutesAtOpen: ReadonlyMap<string, number>, teamSurprise?: number,
+): void {
+  const inst = world.getInstitution(institutionId);
+  const m = world.getInstitutionManagement(institutionId);
+  const S = inst ? CLUB_SPORTS[inst.sport as keyof typeof CLUB_SPORTS] : undefined;
+  if (!inst || !m || !S) return;
+  const d = sportingDecisionMaker(m);
+  const familyOf = familyResolver(S);
+  const season = world.currentSeason;
+  const end = seasonStart(season + 1);
+  for (const c of inst.categories) {
+    const team = teamOf(inst, c);
+    if (!team) continue;
+    const members = team.squad.members;
+    const played = new Map(members.map((p) => [p.id, Math.max(0, matchMinutesOf(p) - (minutesAtOpen.get(p.id) ?? matchMinutesOf(p)))]));
+    const most = Math.max(0, ...played.values());
+    const coachEst = team.coaching?.observe?.(team.squad, random.fork(`coach-${c}`));
+    const spread = team.coaching?.observationSpread?.() ?? 0;
+    for (const p of members) {
+      const prior = world.playerBelief(institutionId, p.id);
+      const homegrown = world.homegrownOf(p.id) === institutionId || (world.homegrownOf(p.id) === undefined && c !== 'S');
+      world.setPlayerBelief(institutionId, p.id, updateBelief(prior, d, {
+        real: p.system.capacities, age: p.ageAt(end) ?? (c === 'S' ? 26 : 16), homegrown, category: c,
+        minutesShare: most > 0 ? played.get(p.id)! / most : 0,
+        coach: coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined,
+        teamSurprise, signedByDecider: prior?.signedBy === d.id,
+      }, season, familyOf, random.fork(`see-${p.id}`).next));
+    }
+  }
+}
+
+/** Minutos de partido acumulados de un jugador (los registra el motor de cada deporte). */
+export function matchMinutesOf(p: IClubPlayer): number {
+  return (p.system as unknown as { injuryExposureMinutes?: { match: number } }).injuryExposureMinutes?.match ?? 0;
 }
 
 /** Decisor que renueva los planteles de cada institución entre temporadas. */
