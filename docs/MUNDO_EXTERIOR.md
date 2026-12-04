@@ -218,6 +218,26 @@ medios 1, datos 0.81. El país pobre y cerrado llega a la grabación de video 10
 después que el rico; en algunas semillas, no llega antes de 2300.
 
 
+**En el partido** (handball, nivel 45, entrenador 70 y analista 80 en los dos equipos,
+cancha neutral, 1000 partidos; el rival con acceso moderno; jl-sprt-match
+`calibration/handball.ts`, opción `information`):
+
+| Acceso del local (partidos, techo) | Gana | Empata |
+|---|---|---|
+| Época temprana (1, 0.33) | 43.1 % | 5.7 % |
+| Televisión (2, 0.55) | 48.3 % | 4.3 % |
+| Video (13, 0.71) | 49.9 % | 4.9 % |
+| Moderna (sin límite) | 49.9 % | 4.9 % |
+| No estudia al rival | 38.3 % | 4.8 % |
+
+El error de cada porcentaje es ≈ 1.6 pp. Con lo que se sabía en la época temprana se
+pierde más de la mitad de lo que vale estudiar al rival (−6.8 pp de −11.6). La
+televisión ya recupera casi todo y desde la grabación de video el techo no muerde (este
+cuerpo técnico no llega a 0.71). Lo que pesa es el techo de calidad: en esta medición
+cada partido usa cuerpos técnicos nuevos, sin partidos anteriores, así que el límite de
+partidos no se ve; y en el mundo, inferir el estilo del rival vale ≈ 0 (jl-sprt-match
+`docs/ESTILO.md`), así que tampoco se espera mucho de él.
+
 **Falta:** que la apertura toque la economía (alcance a la frontera, desigualdad); que
 los medios muevan la popularidad (hoy la llegada a un medio masivo es un evento del
 deporte sin relación con la tecnología); el mercado internacional de jugadores (etapa 3)
