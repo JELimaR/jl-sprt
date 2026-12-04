@@ -36,8 +36,9 @@ export interface IManagedClubOptions {
   /** Equipos de la liga, con el club (par). */
   leagueSize: number;
   /**
-   * Si el club elige a sus entrenadores (etapa 2): al vencer cada contrato, renueva o
-   * contrata del mercado. Sin esto, todos sus entrenadores son de nivel 50 para siempre.
+   * Si las instituciones eligen a sus entrenadores (etapa 2): renuevan, despiden y
+   * contratan en un mercado común (el club con su dirigencia; las rivales con la suya,
+   * sorteada). Sin esto, todos los entrenadores son de nivel 50 para siempre.
    */
   coaches?: boolean;
   /** Quién decide en el club: con los valores reales, o una persona (con lo que se le fija). */
@@ -99,6 +100,8 @@ function clubDirector(seed: string, season: number, d: IManagedClubOptions['deci
 export function simulateManagedClub(
   opts: Partial<IManagedClubOptions> & { sport: TSport },
   onSeason?: (r: IManagedSeasonRecord) => void,
+  /** Al terminar, el mundo (para medir lo que no está en los registros, como los contratos). */
+  onEnd?: (world: SportWorld) => void,
 ): IManagedSeasonRecord[] {
   const O: IManagedClubOptions = { ...DEFAULT_MANAGED_CLUB_OPTIONS, ...opts };
   const S = CLUB_SPORTS[O.sport];
@@ -135,7 +138,8 @@ export function simulateManagedClub(
     const id = `r${String(k).padStart(2, '0')}`;
     const inst = newInstitution(id, ['S']);
     world.setupInstitutionManagement(id, { polityId: 'P', president: drawDirector(createRandomSource(`${O.seed}/${id}`), { id: `${id}-dir`, level: 50, season: O.firstSeason }) });
-    world.setInstitutionDecider(id, squadRenewalDecider({ perfectInformation: true }));
+    const squads = squadRenewalDecider({ perfectInformation: true });
+    world.setInstitutionDecider(id, O.coaches ? combineDeciders(squads, coachDecider()) : squads);
     return inst;
   });
   world.openSeasonTournaments();
@@ -197,5 +201,6 @@ export function simulateManagedClub(
     world.decideSeason();
     world.openNextSeason();
   }
+  onEnd?.(world);
   return out;
 }

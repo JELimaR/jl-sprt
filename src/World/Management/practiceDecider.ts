@@ -16,7 +16,8 @@ const median = (xs: number[]) => {
  * terquedad, su plata y lo que puede pagar). Ver `practices.ts`.
  */
 export const PRACTICE_DECIDER: IInstitutionDecider = {
-  decide: ({ world, institution, random, management, economy }) => {
+  decide: ({ world, institution, random, management, economy, round }) => {
+    if (round === 'vacancies') return [];
     if (!management?.polityId) return [];
     const id = institution.id;
     const st = world.getSportState(management.polityId, institution.sport);

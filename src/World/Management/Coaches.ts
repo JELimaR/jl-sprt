@@ -37,6 +37,8 @@ export interface ICoach {
   quality: number;
   /** Con perfil (capacidades, atención, juicio y estilo de su id) o parejo en su nivel. */
   profile: boolean;
+  /** Deporte que entrena. */
+  sport?: string;
 }
 
 /** Un contrato de un entrenador principal en una categoría de una institución. */
@@ -49,8 +51,24 @@ export interface ICoachTenure {
   contractUntil: number;
   /** Última temporada que dirigió (sin valor: sigue). */
   to?: number;
-  /** Por qué se fue. */
-  exit?: 'replaced' | 'retired';
+  /**
+   * Por qué se fue: no lo renovaron (`replaced`), se retiró, lo despidieron, se fue a otra
+   * institución (`left`) o pasó a otra categoría de la misma (`promoted`).
+   */
+  exit?: 'replaced' | 'retired' | 'dismissed' | 'left' | 'promoted';
+  /** Salario por temporada (dinero del mundo; 0 sin economía). */
+  salary: number;
+  /** Lo que quien decide piensa de su trabajo: resultado contra lo esperado, con memoria (0 = lo esperado). */
+  evaluation: number;
+  /** Temporada en que le renovaron el contrato (puede irse igual si lo llaman de un lugar mejor). */
+  renewedAt?: number;
+}
+
+/** Un proyecto de la institución (versión mínima: etapa 6). */
+export interface IInstitutionProject {
+  from: number;
+  /** Última temporada del proyecto. */
+  until: number;
 }
 
 export const COACH_MARKET = {
@@ -64,11 +82,77 @@ export const COACH_MARKET = {
   knownNoise: 0.6,
   /** Puntos de continuidad por unidad de compromiso. */
   continuity: 2,
+  /** Salario por temporada, como parte de los ingresos de la institución al firmar. */
+  salaryShare: { S: 0.04, S23: 0.01, youth: 0.005 },
+  /** Peso de cada categoría en lo atractivo de un puesto (la reputación de la institución × esto). */
+  categoryWeight: { S: 1, S23: 0.5, youth: 0.3 },
+  /** Cuánto mejor tiene que ser un lugar para que deje el suyo. */
+  moveMargin: 1.1,
+  /** Temporadas que un entrenador libre sigue en el mercado. */
+  freeSeasons: 3,
+};
+
+/** El despido (Coaches.ts §despido): parámetros de diseño. */
+export const COACH_DISMISSAL = {
+  /** Umbral de la evaluación (en partes de la tabla) con paciencia 0, sin proyecto ni costo. */
+  base: 0.05,
+  /** Cuánto lo sube la paciencia (0–1). */
+  patience: 0.25,
+  /** Paciencia extra con un proyecto en curso. */
+  project: 0.25,
+  /** Paciencia que quita la presión del ambiente plena. */
+  pressure: 0.3,
+  /** Umbral por temporada de contrato que queda por pagar (con manejo de la plata 50). */
+  costPerSeason: 0.03,
+  /** Horizonte de un proyecto: de 3 a 5 temporadas. */
+  projectMin: 3,
+  projectMax: 5,
 };
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 const gauss = (r: () => number): number => Math.sqrt(-2 * Math.log(Math.max(r(), 1e-12))) * Math.cos(2 * Math.PI * r());
 const group = (c: TypeCategory): 'S' | 'S23' | 'youth' => (c === 'S' || c === 'S23' ? c : 'youth');
+
+export const coachGroupOf = group;
+
+/** Lo atractivo de un puesto para un entrenador: la atracción de la institución × la categoría. */
+export function positionValue(attraction: number, category: TypeCategory): number {
+  return attraction * COACH_MARKET.categoryWeight[group(category)];
+}
+
+/** Salario por temporada al firmar (dinero del mundo). */
+export function coachSalary(category: TypeCategory, revenue: number | undefined): number {
+  return (revenue ?? 0) * COACH_MARKET.salaryShare[group(category)];
+}
+
+/**
+ * La evaluación del entrenador después de una temporada: el resultado contra lo esperado
+ * (`surprise`, en partes de la tabla: −1 a 1) con la memoria de quien decide (`recency`:
+ * cuánto pesa la última).
+ */
+export function updateCoachEvaluation(evaluation: number, surprise: number, recency: number): number {
+  const w = clamp(recency, 0, 1);
+  return (1 - w) * evaluation + w * surprise;
+}
+
+/**
+ * El umbral de despido (la evaluación tiene que caer debajo de −umbral).
+ * @param o.project si hay un proyecto en curso.
+ * @param o.pressure la presión del ambiente (0–1).
+ * @param o.remainingSeasons temporadas de contrato que quedan por pagar.
+ */
+export function dismissalThreshold(d: IDirector, o: { project: boolean; pressure: number; remainingSeasons: number }): number {
+  const D = COACH_DISMISSAL;
+  const patience = clamp(d.personality.patience + (o.project ? D.project : 0) - D.pressure * o.pressure, 0, 1.5);
+  const cost = D.costPerSeason * Math.max(0, o.remainingSeasons) * (0.5 + d.capacities.financialManagement / 100);
+  return D.base + D.patience * patience + cost;
+}
+
+/** Lo esperado de una institución: la parte de las demás que estima más débiles (0–1). */
+export function expectedPerformance(strength: number, others: number[]): number {
+  if (!others.length) return 0.5;
+  return others.filter((x) => x < strength).length / others.length;
+}
 
 /** Lo que vale un entrenador principal: la media de sus capacidades (las de su perfil). */
 export function coachQuality(c: Pick<ICoach, 'id' | 'level'>): number {

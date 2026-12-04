@@ -241,7 +241,8 @@ export const SQUAD_RENEWAL_DECIDER: IInstitutionDecider = squadRenewalDecider();
 /** El mismo decisor, con opciones (p. ej. decidir con los valores reales, para medir). */
 export function squadRenewalDecider(opts: { perfectInformation?: boolean } = {}): IInstitutionDecider {
   return {
-    decide: ({ world, institution, random }) => {
+    decide: ({ world, institution, random, round }) => {
+      if (round === 'vacancies') return [];
       const a = proposeSquadRenewal(world, institution.id, random, opts);
       return a ? [a] : [];
     },

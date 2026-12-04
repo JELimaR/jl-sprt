@@ -105,10 +105,14 @@ export {
 } from './World/Management/practices';
 export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
 export {
-  COACH_MARKET, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
-  type ICoach, type ICoachTenure,
+  COACH_MARKET, COACH_DISMISSAL, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
+  positionValue, coachSalary, updateCoachEvaluation, dismissalThreshold, expectedPerformance,
+  type ICoach, type ICoachTenure, type IInstitutionProject,
 } from './World/Management/Coaches';
-export { COACH_DECIDER, coachDecider, proposeCoachDecisions, type IHireCoachAction, type IRenewCoachAction } from './World/Management/coachDecider';
+export {
+  COACH_DECIDER, coachDecider, proposeCoachDecisions, estimatedSeniorStrength,
+  type ICoachShortlistEntry, type IRenewCoachAction, type IReleaseCoachAction, type ISearchCoachAction, type ISetProjectAction, type CoachAction,
+} from './World/Management/coachDecider';
 export {
   MEDIA_PARAMS, MEDIA_VISIBILITY, MEDIA_SALIENCE, initialAmbience, updateAmbience, pressureOf, playerHype, mediaBias, signingBiasOf,
   type IAmbience,

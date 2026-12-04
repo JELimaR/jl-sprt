@@ -227,16 +227,28 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
   tres semillas (con valores reales, 67 %; con entrenadores fijos, 49 %). El principal casi
   no pesa en la formación. Falta: que los buenos entrenadores se vayan a instituciones más
   grandes (hoy, en las formativas, se acumula el mejor que pasó).
-- **Paso 2: evaluación y despido.** Una expectativa de la temporada (lo que se estimaba del
-  plantel), el resultado contra ella con la memoria de quien decide (`recency`), la
-  paciencia y la presión del ambiente; despedir antes de que venza el contrato, también
-  dentro de la temporada. La paciencia con el staff es de cada persona (un presidente la
-  tiene más que otro) y **depende de si hay un proyecto**: con un plan de desarrollo
-  declarado (formar, ascender en tres años), los malos resultados de corto plazo pesan
-  menos mientras el proyecto avance; sin proyecto, cada temporada se juzga sola. En este
-  paso entra una versión mínima del proyecto (un horizonte y un objetivo por institución,
-  que fija quien decide); la etapa 6 lo completa. Referencia: permanencia media de los
-  entrenadores en las ligas reales.
+- **Paso 2: evaluación, despido y mercado de entrenadores.**
+  - *Expectativa:* al empezar la temporada, quien decide estima la fuerza de su primera y
+    la de las demás del país (con su ruido) y espera el puesto que eso da. Al cerrar, el
+    resultado contra lo esperado se acumula en una evaluación del entrenador con la
+    memoria de quien decide (`recency`).
+  - *Despido:* si la evaluación cae debajo de un umbral. El umbral sube con la paciencia de
+    la persona (un presidente la tiene más que otro), con un proyecto (un plan de
+    desarrollo hace que los malos resultados de corto plazo pesen menos) y con el **costo
+    del despido** (lo que queda del contrato, pagado de la caja); baja con la presión del
+    ambiente. Versión mínima del proyecto: quien decide lo fija según su capacidad de
+    planificar, con un horizonte; la etapa 6 lo completa. Despidos dentro de la temporada:
+    después.
+  - *Salario del entrenador* (para el costo): una parte de los ingresos al firmar, mayor en
+    la primera. Hasta la etapa 4 no se descuenta del presupuesto; solo el despido toca la caja.
+  - *Mercado entre instituciones:* los candidatos de una vacante incluyen a los
+    entrenadores libres (despedidos, sin renovar), a los de otras instituciones del país
+    cuyo contrato vence, y a los de las otras categorías de la propia institución (ascenso
+    interno), además de los generados (los que recién empiezan). Las vacantes se cubren de
+    la institución más atractiva a la menos (reputación × categoría); el entrenador acepta
+    si el lugar nuevo es claramente mejor que el que tiene. El que se va abre una vacante,
+    que su institución cubre en la misma ronda de decisiones. Así los buenos suben solos.
+  - Referencia: permanencia media de los entrenadores en las ligas reales.
 - **Paso 3: ayudantes.** Preparador físico, analista y asistente por categoría, según las
   prácticas de la institución (preparación física, análisis del rival) y el rubro
   funcionamiento.

@@ -37,6 +37,12 @@ export interface IInstitutionSeasonContext {
   management?: IInstitutionManagement;
   /** Su economía (si tiene ciudad): caja, ingresos de la temporada, presupuesto por defecto. */
   economy?: Readonly<IInstitutionEconomyState>;
+  /**
+   * La ronda: `season`, las decisiones del cierre; `vacancies`, otra institución se llevó a
+   * un entrenador suyo durante el mercado y hay que cubrir el puesto (solo responden los
+   * decisores de entrenadores). Sin valor: `season`.
+   */
+  round?: 'season' | 'vacancies';
 }
 
 /** La dirigencia de una institución. */
