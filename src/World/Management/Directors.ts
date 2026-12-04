@@ -1,3 +1,4 @@
+import { EVALUATION, directorEvaluator } from "../Evaluation/Evaluator";
 import type { IRandomSource } from "jl-sprt-core";
 
 /**
@@ -141,13 +142,12 @@ export interface IPlayerObservation {
 
 /** Ruido (desvío) de la estimación según la capacidad de evaluar: 12 con 0, 7 con 50, 2 con 100. */
 export function evaluationNoise(d: IDirector): number {
-  return 12 - 0.1 * d.capacities.playerEvaluation;
+  return directorEvaluator(d).noise;
 }
 
 /** El sesgo (sin ruido) con que la persona ve esa capacidad de ese jugador. */
 export function judgmentBias(d: IDirector, o: Omit<IPlayerObservation, 'value'>): number {
-  const j = d.judgment;
-  return j.familyBias[o.family] + j.ageBias * (26 - o.age) + (o.homegrown ? j.originBias : 0);
+  return directorEvaluator(d).bias(o);
 }
 
 /**
@@ -156,7 +156,7 @@ export function judgmentBias(d: IDirector, o: Omit<IPlayerObservation, 'value'>)
  * por observación, así es reproducible).
  */
 export function estimateCapacity(d: IDirector, o: IPlayerObservation, random: () => number): number {
-  return o.value + judgmentBias(d, o) + evaluationNoise(d) * gauss(random);
+  return directorEvaluator(d).glance(o, random);
 }
 
 /**
@@ -166,24 +166,15 @@ export function sportingDecisionMaker(m: { president: IDirector; sportingDirecto
   return m.sportingDirector ?? m.president;
 }
 
-/** Cuánto corrige por temporada sus sesgos al estimar quien no es nada terco. */
-export const BIAS_LEARNING = 0.15;
+/** Cuánto corrige por temporada sus sesgos al estimar quien no es nada terco (Evaluator.ts). */
+export const BIAS_LEARNING = EVALUATION.biasLearning;
 
-/**
- * Lo que aprende de una temporada: lo que vio contradice sus sesgos al estimar (por familia y
- * por edad) y los corrige en parte, salvo que sea terco: 15 % por temporada con terquedad 0,
- * nada con 1. El sesgo de origen no se corrige: es una preferencia, no un error.
- */
+/** Lo que aprende de una temporada: corrige en parte sus sesgos al estimar, salvo que sea terco (Evaluator.learn). */
 export function learnFromSeason(d: IDirector): void {
-  const k = 1 - BIAS_LEARNING * (1 - Math.min(1, Math.max(0, d.personality.commitment)));
-  for (const f of PLAYER_FAMILIES) d.judgment.familyBias[f] *= k;
-  d.judgment.ageBias *= k;
+  directorEvaluator(d).learn();
 }
 
-/**
- * Cuánto confía en su propio ojo frente a lo que le informa el cuerpo técnico (1 con
- * terquedad 0.5; 4 con 1; 0.25 con 0).
- */
+/** Cuánto confía en su propio ojo frente a lo que le informa el cuerpo técnico (Evaluator.ownEyeTrust). */
 export function ownEyeTrust(d: IDirector): number {
-  return 4 ** (2 * (Math.min(1, Math.max(0, d.personality.commitment)) - 0.5));
+  return directorEvaluator(d).ownEyeTrust;
 }

@@ -6,12 +6,13 @@ import type { Institution } from "../../JSportModule/data/Entities/Institution";
 import { formationEraOf } from "../Sport/formationEra";
 import { institutionFormationEra } from "./practices";
 import type { ScoutingRange } from "../Technology/technology";
-import { evaluationNoise, sportingDecisionMaker, type IDirector, type PlayerFamily } from "./Directors";
-import { MEDIA_VISIBILITY, mediaBias, signingBiasOf } from "./mediaAmbience";
+import { sportingDecisionMaker, type PlayerFamily } from "./Directors";
+import { directorEvaluator, type Evaluator } from "../Evaluation/Evaluator";
+import { MEDIA_VISIBILITY, signingBiasOf } from "./mediaAmbience";
 import { contractWeightOf, offeredContractLength, playerSalary } from "./PlayerContracts";
-import { beliefFromSigning, updateBelief, type DevelopmentTable } from "./PlayerBeliefs";
+import { beliefFromSigning, type DevelopmentTable } from "./PlayerBeliefs";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
-import { combinedEstimate, estimatedView, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
+import { estimatedView, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
 /**
  * La renovación de planteles en el mundo (paso 6): arma la propuesta con lo que la
@@ -110,13 +111,13 @@ function familyResolver(S: IClubSport): (k: string) => PlayerFamily | undefined 
 
 /** Suma a cada capacidad estimada (con familia) lo que la prensa agrega por la fama del jugador. */
 function addMediaBias(
-  d: IDirector, estimate: Record<string, number>, familyOf: (k: string) => PlayerFamily | undefined,
+  ev: Evaluator, estimate: Record<string, number>, familyOf: (k: string) => PlayerFamily | undefined,
   o: { media: number; pressure: number; visibility: number; hype: number },
 ): Record<string, number> {
-  if (o.media <= 0 || d.judgment.mediaSusceptibility <= 0) return estimate;
+  if (o.media <= 0 || ev.profile.mediaSusceptibility <= 0) return estimate;
   for (const k of Object.keys(estimate)) {
     const family = familyOf(k);
-    if (family) estimate[k] = Math.max(0, estimate[k] + mediaBias(d, { ...o, family }));
+    if (family) estimate[k] = Math.max(0, estimate[k] + ev.mediaBias({ ...o, family }));
   }
   return estimate;
 }
@@ -144,6 +145,7 @@ export function proposeSquadRenewal(
   const season = world.currentSeason + 1;
   const start = seasonStart(season);
   const decider = sportingDecisionMaker(m);
+  const ev = directorEvaluator(decider);
   const familyOf = familyResolver(S);
   const state = m.polityId ? world.getSportState(m.polityId, inst.sport) : undefined;
   const has = (p: Parameters<typeof world.hasPractice>[1]) => world.hasPractice(institutionId, p);
@@ -165,7 +167,7 @@ export function proposeSquadRenewal(
   const media = world.mediaLevelFor(institutionId);
   const pressure = world.pressureFor(institutionId);
   const withMedia = (estimate: Record<string, number>, p: IClubPlayer, visibility: number) =>
-    addMediaBias(decider, estimate, familyOf, { media, pressure, visibility, hype: world.playerHype(p.id, season) });
+    addMediaBias(ev, estimate, familyOf, { media, pressure, visibility, hype: world.playerHype(p.id, season) });
 
   // Lo que cree de los suyos (lo que vio, temporada a temporada: PlayerBeliefs.ts); sin
   // creencia (todavía no los vio jugar una temporada), una estimación de una vez.
@@ -173,13 +175,8 @@ export function proposeSquadRenewal(
     const b = world.playerBelief(institutionId, p.id);
     return b ? { ...p.system.capacities, ...b.mean } : undefined;
   };
-  const sdD = evaluationNoise(decider);
   /** Desvío de lo que estima combinando su mirada con la del cuerpo técnico. */
-  const combinedSd = (coachSpread: number, withCoach: boolean) => {
-    if (!withCoach) return sdD;
-    const wc = 1 / Math.max(coachSpread, 0.5) ** 2, wd = 1 / sdD ** 2;
-    return 1 / Math.sqrt(wc + wd);
-  };
+  const combinedSd = (coachSpread: number, withCoach: boolean) => ev.combinedSpread(withCoach ? { spread: coachSpread } : undefined);
   const beliefSd = (p: IClubPlayer) => {
     const b = world.playerBelief(institutionId, p.id);
     return b ? (b.sd.physical + b.sd.technical + b.sd.cognitive + b.sd.psychological) / 4 : undefined;
@@ -201,7 +198,7 @@ export function proposeSquadRenewal(
         contractRemaining: contract && contract.institutionId === institutionId ? contract.until - world.currentSeason : undefined,
         uncertainty: RATING_NOISE * (beliefSd(p) ?? combinedSd(spread, coachEst?.[p.id] !== undefined)),
         estimate: opts.perfectInformation ? { ...p.system.capacities }
-          : withMedia(believed(p) ?? combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
+          : withMedia(believed(p) ?? ev.estimate(p.system.capacities, { age, homegrown }, familyOf, est.fork(`dir-${p.id}`).next,
             coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined), p, MEDIA_VISIBILITY[c]),
       });
     }
@@ -232,7 +229,7 @@ export function proposeSquadRenewal(
     players.set(p.id, p);
     const age = p.ageAt(start) ?? 26;
     if (opts.perfectInformation) return { player: p, age, category: 'S', homegrown: false, wasSenior: false, estimate: { ...p.system.capacities } };
-    const raw = combinedEstimate(decider, p.system.capacities, age, false, familyOf, est.fork(`dir-${p.id}`).next,
+    const raw = ev.estimate(p.system.capacities, { age, homegrown: false }, familyOf, est.fork(`dir-${p.id}`).next,
       scoutEst?.[p.id] ? { estimate: scoutEst[p.id], spread: scoutSpread } : undefined);
     rawEstimates.set(p.id, { ...raw });
     return { player: p, age, category: 'S', homegrown: false, wasSenior: false, estimate: withMedia(raw, p, MEDIA_VISIBILITY.S), uncertainty: RATING_NOISE * sdMarket };
@@ -356,6 +353,7 @@ export function observeInstitutionPlayers(
   const S = inst ? CLUB_SPORTS[inst.sport as keyof typeof CLUB_SPORTS] : undefined;
   if (!inst || !m || !S) return;
   const d = sportingDecisionMaker(m);
+  const ev = directorEvaluator(d);
   const familyOf = familyResolver(S);
   const season = world.currentSeason;
   const end = seasonStart(season + 1);
@@ -372,7 +370,7 @@ export function observeInstitutionPlayers(
       const homegrown = world.homegrownOf(p.id) === institutionId || (world.homegrownOf(p.id) === undefined && c !== 'S');
       const age = p.ageAt(end) ?? (c === 'S' ? 26 : 16);
       const gap = prior ? Math.max(1, season - prior.season) : 0;
-      world.setPlayerBelief(institutionId, p.id, updateBelief(prior, d, {
+      world.setPlayerBelief(institutionId, p.id, ev.update(prior, {
         real: p.system.capacities, age, homegrown, category: c,
         expectedChange: prior && development ? development.expected(age - gap, gap, Object.keys(prior.mean)) : undefined,
         minutesShare: most > 0 ? played.get(p.id)! / most : 0,

@@ -1,5 +1,6 @@
 import { createRandomSource, type TypeCategory } from "jl-sprt-core";
 import type { IDirector, PlayerFamily } from "./Directors";
+import { directorEvaluator } from "../Evaluation/Evaluator";
 
 /**
  * Los medios y el ambiente (docs/GESTION.md §5.1).
@@ -85,8 +86,7 @@ export function playerHype(worldSeed: number | string, playerId: string, season:
 export function mediaBias(
   d: IDirector, o: { media: number; pressure: number; visibility: number; hype: number; family: PlayerFamily },
 ): number {
-  return d.judgment.mediaSusceptibility * MEDIA_PARAMS.amplitude * clamp(o.media, 0, 1) * (1 + o.pressure)
-    * o.visibility * MEDIA_SALIENCE[o.family] * o.hype;
+  return directorEvaluator(d).mediaBias(o);
 }
 
 /** Puntos a los candidatos del mercado por la presión, según la paciencia de quien decide. */

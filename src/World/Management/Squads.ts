@@ -1,7 +1,8 @@
 import { isOverAge, overAgeQuota, youthCategoryOf, selectByTemplate, missingSlots } from "jl-sprt-match";
 import type { IClubPlayer, IClubSport } from "jl-sprt-match";
 import { CATEGORIES, type TypeCategory } from "jl-sprt-core";
-import { estimateCapacity, ownEyeTrust, type IDirector, type PlayerFamily } from "./Directors";
+import type { IDirector, PlayerFamily } from "./Directors";
+import { directorEvaluator } from "../Evaluation/Evaluator";
 
 /**
  * Planteles de todas las categorías de una institución (plan SPORTS_MANAGEMENT etapa 1,
@@ -114,7 +115,7 @@ export function squadPlanParamsOf(d: IDirector): Partial<ISquadPlanParams> {
     originBias: d.judgment.originBias,
     veteranBias: 4 * (d.personality.riskAversion - 0.5),
     // Sabe cuánto se equivoca quien sabe evaluar: el que no, confía en lo que ve.
-    uncertaintyAversion: d.capacities.playerEvaluation / 100,
+    uncertaintyAversion: directorEvaluator(d).uncertaintyAversion,
   };
 }
 
@@ -200,17 +201,7 @@ export function combinedEstimate(
   familyOf: (capacity: string) => PlayerFamily | undefined, random: () => number,
   coach?: { estimate: AnyCaps; spread: number },
 ): AnyCaps {
-  const out: AnyCaps = {};
-  const sdD = 12 - 0.1 * director.capacities.playerEvaluation;
-  for (const k of Object.keys(real)) {
-    const family = familyOf(k);
-    if (!family) { out[k] = real[k]; continue; }
-    const d = estimateCapacity(director, { value: real[k], family, age, homegrown }, random);
-    if (!coach || coach.estimate[k] === undefined) { out[k] = Math.max(0, d); continue; }
-    const wc = 1 / Math.max(coach.spread, 0.5) ** 2, wd = ownEyeTrust(director) / sdD ** 2;
-    out[k] = Math.max(0, (wc * coach.estimate[k] + wd * d) / (wc + wd));
-  }
-  return out;
+  return directorEvaluator(director).estimate(real, { age, homegrown }, familyOf, random, coach);
 }
 
 /**

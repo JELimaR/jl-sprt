@@ -296,6 +296,23 @@ son de diseño: no hay datos con que calibrarlos.
 
 ---
 
+### 5.2 La evaluación, centralizada (en curso)
+
+`src/World/Evaluation/Evaluator.ts`. Quien evalúa jugadores (un directivo, un periodista, un
+entrenador) es un **evaluador** con un perfil: qué tan bien ve (su ruido), con qué detalle
+(por capacidad, por familia o una nota global), qué sesgos tiene (familia, edad, origen),
+cuánto le pesan los medios, su terquedad (mantiene sus sesgos y lo que creía; confía en su
+ojo) y su recencia. Lo que cree de un jugador es siempre lo real, al detalle que ve, más
+sus sesgos, más un ruido según lo que sabe y lo que vio; se acumula en una memoria (§6.3) y
+se combina con lo que le dicen otros (el cuerpo técnico, la prensa) según cuánto les confía.
+
+- **Hecho (paso 1):** el directivo es un evaluador (`directorEvaluator`, una vista sobre la
+  persona: lo que aprende queda en ella); la mirada suelta, la combinación con el cuerpo
+  técnico, la memoria, los medios y el aprendizaje de los sesgos pasan por la clase. Se
+  comprobó que la simulación da exactamente lo mismo que antes.
+- **Sigue:** el periodista (de su mirada sale la fama, que hoy es un sorteo) y los niveles
+  de detalle (encaje con el entrenador, química).
+
 ## 6. Decisiones y cuándo se toman
 
 Entre temporadas, en el paso explícito de `SportWorld` (cerrar → **decidir** → abrir):
