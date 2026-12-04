@@ -249,6 +249,16 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
     si el lugar nuevo es claramente mejor que el que tiene. El que se va abre una vacante,
     que su institución cubre en la misma ronda de decisiones. Así los buenos suben solos.
   - Referencia: permanencia media de los entrenadores en las ligas reales.
+- **Paso 2b: observar el rendimiento (con sesgos).** Hoy los jugadores se estiman desde sus
+  capacidades con un ruido nuevo cada temporada, sin memoria ni relación con lo que se ve
+  en los partidos. Pasa a ser: cada temporada, quien observa ve el rendimiento de cada
+  jugador con un ruido que baja con los minutos jugados y con lo visible de su puesto, y
+  actualiza una creencia persistente (por jugador y por institución, bayesiana): el que
+  juega mucho y hace años se conoce bien; el suplente, el juvenil y el de otro club, poco.
+  Sesgos al leer el rendimiento: halo (al equipo le fue bien, todos parecen mejores),
+  visibilidad por puesto (el goleador se ve, el defensor no), recencia (`recency`),
+  confirmación (el terco actualiza lento) y autoservicio (sus fichajes le parecen buenos).
+  Necesita de jl-sprt-match los minutos por temporada de cada jugador.
 - **Paso 3: ayudantes.** Preparador físico, analista y asistente por categoría, según las
   prácticas de la institución (preparación física, análisis del rival) y el rubro
   funcionamiento.
