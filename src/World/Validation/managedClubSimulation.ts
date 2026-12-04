@@ -19,6 +19,9 @@ import { squadRenewalDecider } from "../Management/squadRenewal";
  * se renuevan en el mercado con los valores reales, como en la de match, así lo único que
  * cambia entre variantes es quién decide en el club.
  *
+ * El resultado de cada temporada llega al ambiente de cada institución (la presión que
+ * sesga las decisiones; mediaAmbience.ts).
+ *
  * El mundo es moderno (frontera y tecnología de 2280, deporte maduro): sin presupuesto ni
  * época que corran los niveles (cantera 44, mercado 45, como en la de match).
  */
@@ -38,6 +41,9 @@ export interface IManagedClubOptions {
     originBias?: number;
     /** Sesgo por familia (puntos a todas las familias). */
     familyBias?: number;
+    /** Susceptibilidad a los medios y paciencia (mediaAmbience.ts). */
+    mediaSusceptibility?: number;
+    patience?: number;
   };
 }
 
@@ -54,6 +60,8 @@ export interface IManagedSeasonRecord {
   leagueRating: number;
   seniorMeanAge: number;
   homegrownInSenior: number;
+  /** Presión del ambiente con que se armó el plantel de la temporada siguiente (al cierre). */
+  pressure?: number;
   /** De la renovación que armó este plantel (sin valor la primera temporada). */
   debuts?: number; signings?: number; released?: number; retired?: number; playingUp?: number;
   ratingByCategory: Partial<Record<TypeCategory, number>>;
@@ -70,6 +78,8 @@ function clubDirector(seed: string, season: number, d: IManagedClubOptions['deci
   if (d.evaluation !== undefined) dir.capacities.playerEvaluation = d.evaluation;
   if (d.commitment !== undefined) dir.personality.commitment = d.commitment;
   if (d.riskAversion !== undefined) dir.personality.riskAversion = d.riskAversion;
+  if (d.patience !== undefined) dir.personality.patience = d.patience;
+  if (d.mediaSusceptibility !== undefined) dir.judgment.mediaSusceptibility = d.mediaSusceptibility;
   if (d.originBias !== undefined) dir.judgment.originBias = d.originBias;
   if (d.familyBias !== undefined) for (const f of Object.keys(dir.judgment.familyBias) as (keyof typeof dir.judgment.familyBias)[]) dir.judgment.familyBias[f] = d.familyBias;
   return dir;
@@ -120,6 +130,7 @@ export function simulateManagedClub(
 
   const out: IManagedSeasonRecord[] = [];
   const league = [club, ...rivals].map((i) => i.getTeam('S') as unknown as MatchTeam);
+  const institutionOfTeam = new Map(league.map((t, k) => [t.id, [club, ...rivals][k].id]));
   const rounds = roundRobin(league.length);
   for (let n = 0; n < O.seasons; n++) {
     const season = world.currentSeason;
@@ -163,9 +174,14 @@ export function simulateManagedClub(
     });
     const ranking = [...table.entries()].sort((a, b) => b[1].pts - a[1].pts || b[1].diff - a[1].diff).map(([id]) => id);
     rec.position = ranking.indexOf(league[0].id) + 1;
+    // El resultado de la liga (que el mundo no corre) llega al ambiente de cada institución.
+    ranking.forEach((id, i) => world.reportSeasonResult(institutionOfTeam.get(id)!, 1 - i / (ranking.length - 1)));
+    world.endSeason();
+    rec.pressure = world.pressureFor('club');
     out.push(rec);
     onSeason?.(rec);
-    world.closeSeason();
+    world.decideSeason();
+    world.openNextSeason();
   }
   return out;
 }

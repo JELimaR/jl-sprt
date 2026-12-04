@@ -39,6 +39,8 @@ export interface IDirectorJudgment {
   originBias: number;
   /** Peso de la última temporada al juzgar resultados (0 = mira la historia larga, 1 = solo la última). */
   recency: number;
+  /** Cuánto le pesa lo que dicen los medios de un jugador (0–1; mediaAmbience.ts). */
+  mediaSusceptibility: number;
 }
 
 export interface IDirectorPersonality {
@@ -97,6 +99,7 @@ const tri = (r: () => number): number => (r() + r()) / 2;
  * | Sesgo por origen | N(0, 2²) puntos |
  * | Peso de la última temporada | 0.2–0.8 (triangular) |
  * | Personalidad | cada rasgo triangular en [0, 1], moda 0.5 |
+ * | Susceptibilidad a los medios | triangular en [0, 1], moda 0.5 (se sortea al final: lo demás no cambia) |
  */
 export function drawDirector(random: IRandomSource, opts: IDirectorDrawOptions): IDirector {
   const r = random.next;
@@ -105,14 +108,10 @@ export function drawDirector(random: IRandomSource, opts: IDirectorDrawOptions):
     DIRECTOR_CAPACITIES.map((c) => [c, clamp(opts.level + 6 * gauss(r), 1, 100)]),
   ) as Record<DirectorCapacity, number>;
   const familyBias = Object.fromEntries(PLAYER_FAMILIES.map((f) => [f, 3 * gauss(r)])) as Record<PlayerFamily, number>;
-  return {
-    id: opts.id,
-    name: opts.name ?? opts.id,
-    birthYear: Math.floor(opts.season - age),
-    capacities,
-    judgment: { familyBias, ageBias: 0.4 * gauss(r), originBias: 2 * gauss(r), recency: 0.2 + 0.6 * tri(r) },
-    personality: { commitment: tri(r), patience: tri(r), riskAversion: tri(r), openness: tri(r) },
-  };
+  const judgment = { familyBias, ageBias: 0.4 * gauss(r), originBias: 2 * gauss(r), recency: 0.2 + 0.6 * tri(r), mediaSusceptibility: 0 };
+  const personality = { commitment: tri(r), patience: tri(r), riskAversion: tri(r), openness: tri(r) };
+  judgment.mediaSusceptibility = tri(r);
+  return { id: opts.id, name: opts.name ?? opts.id, birthYear: Math.floor(opts.season - age), capacities, judgment, personality };
 }
 
 export function directorAge(d: IDirector, season: number): number {

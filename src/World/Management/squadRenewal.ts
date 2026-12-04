@@ -6,7 +6,8 @@ import type { Institution } from "../../JSportModule/data/Entities/Institution";
 import { formationEraOf } from "../Sport/formationEra";
 import { institutionFormationEra } from "./practices";
 import type { ScoutingRange } from "../Technology/technology";
-import { sportingDecisionMaker, type PlayerFamily } from "./Directors";
+import { sportingDecisionMaker, type IDirector, type PlayerFamily } from "./Directors";
+import { MEDIA_VISIBILITY, mediaBias, signingBiasOf } from "./mediaAmbience";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
 import { combinedEstimate, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
@@ -23,6 +24,9 @@ import { combinedEstimate, levelFromSpending, planSquads, squadPlanParamsOf, typ
  *   que sube con el gasto en cantera (+3 por duplicación, ±6).
  * - **Estimación:** el cuerpo técnico de cada categoría observa a los suyos; el de la primera,
  *   a los candidatos (con su calidad de scouting); quien decide lo deportivo suma su mirada.
+ * - **Medios y ambiente** (mediaAmbience.ts): a lo estimado, quien decide le suma la fama de
+ *   cada jugador (más con más medios y más presión); con presión, si es impaciente, se
+ *   inclina a fichar.
  */
 
 export interface ISquadRenewalAction extends IManagementAction {
@@ -80,6 +84,19 @@ function familyResolver(S: IClubSport): (k: string) => PlayerFamily | undefined 
   };
 }
 
+/** Suma a cada capacidad estimada (con familia) lo que la prensa agrega por la fama del jugador. */
+function addMediaBias(
+  d: IDirector, estimate: Record<string, number>, familyOf: (k: string) => PlayerFamily | undefined,
+  o: { media: number; pressure: number; visibility: number; hype: number },
+): Record<string, number> {
+  if (o.media <= 0 || d.judgment.mediaSusceptibility <= 0) return estimate;
+  for (const k of Object.keys(estimate)) {
+    const family = familyOf(k);
+    if (family) estimate[k] = Math.max(0, estimate[k] + mediaBias(d, { ...o, family }));
+  }
+  return estimate;
+}
+
 /** Mediana de una lista (sin valores: indefinida). */
 const median = (xs: number[]) => {
   if (!xs.length) return undefined;
@@ -120,6 +137,12 @@ export function proposeSquadRenewal(
   const marketLevel = levelFromSpending(levels.market, spend(institutionId, 'squad'), ref('squad'), 4, 8);
   const academyLevel = levelFromSpending(levels.academy, spend(institutionId, 'youth'), ref('youth'), 3, 6);
 
+  // Los medios y el ambiente: lo que la prensa agrega a lo estimado.
+  const media = world.mediaLevelFor(institutionId);
+  const pressure = world.pressureFor(institutionId);
+  const withMedia = (estimate: Record<string, number>, p: IClubPlayer, visibility: number) =>
+    addMediaBias(decider, estimate, familyOf, { media, pressure, visibility, hype: world.playerHype(p.id, season) });
+
   const est = random.fork('estimates');
   const players = new Map<string, IClubPlayer>();
   const views: ISquadPlayerView[] = [];
@@ -134,8 +157,8 @@ export function proposeSquadRenewal(
       views.push({
         player: p, age, category: c, homegrown, wasSenior: c === 'S',
         estimate: opts.perfectInformation ? { ...p.system.capacities }
-          : combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
-            coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined),
+          : withMedia(combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
+            coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined), p, MEDIA_VISIBILITY[c]),
       });
     }
   }
@@ -164,13 +187,14 @@ export function proposeSquadRenewal(
     return {
       player: p, age, category: 'S', homegrown: false, wasSenior: false,
       estimate: opts.perfectInformation ? { ...p.system.capacities }
-        : combinedEstimate(decider, p.system.capacities, age, false, familyOf, est.fork(`dir-${p.id}`).next,
-          scoutEst?.[p.id] ? { estimate: scoutEst[p.id], spread: scoutSpread } : undefined),
+        : withMedia(combinedEstimate(decider, p.system.capacities, age, false, familyOf, est.fork(`dir-${p.id}`).next,
+          scoutEst?.[p.id] ? { estimate: scoutEst[p.id], spread: scoutSpread } : undefined), p, MEDIA_VISIBILITY.S),
     };
   });
 
   // Con los valores reales, tampoco hay sesgos ni personalidad: el plan de la simulación de club.
-  const plan = planSquads(S, inst.categories, views, market, opts.perfectInformation ? {} : squadPlanParamsOf(decider));
+  const plan = planSquads(S, inst.categories, views, market,
+    opts.perfectInformation ? {} : { ...squadPlanParamsOf(decider), signingBias: signingBiasOf(decider, pressure) });
 
   const intakeGen = random.fork('intake');
   const intake: Partial<Record<TypeCategory, IClubPlayer[]>> = {};

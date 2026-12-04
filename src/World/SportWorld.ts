@@ -24,6 +24,7 @@ import {
 } from "./Management/Economy";
 import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadRenewal";
 import { facilitiesOf } from "./Management/practices";
+import { initialAmbience, playerHype, pressureOf, updateAmbience, type IAmbience } from "./Management/mediaAmbience";
 import { practiceGate } from "./Sport/practiceDiffusion";
 import { PRACTICES } from "./Sport/SportState";
 
@@ -108,6 +109,8 @@ export class SportWorld {
   private _homegrown: Map<string, string> = new Map();
   private _practices: Map<string, Set<PracticeId>> = new Map();
   private _squadLog: ISquadRenewalRecord[] = [];
+  private _ambience: Map<string, IAmbience> = new Map();
+  private _reportedResults: Map<string, number> = new Map();
   private _squadLevels = { academy: 44, market: 45 };
 
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
@@ -227,6 +230,7 @@ export class SportWorld {
       institutionId, polityId: opts.polityId, agglomeration: opts.agglomeration, president: opts.president,
     };
     this._management.set(institutionId, m);
+    this._ambience.set(institutionId, initialAmbience());
     this.startTenure(institutionId, 'president', opts.president);
     const inst = this._institutions.get(institutionId);
     const state = opts.polityId && inst ? this.getSportState(opts.polityId, inst.sport) : undefined;
@@ -341,10 +345,49 @@ export class SportWorld {
     }
   }
 
-  /** Cierra la economía de la temporada: por país y deporte (comparten el público). */
-  private closeEconomy(): void {
-    if (this._economy.size === 0) return;
+  // ==========================================================================
+  // Medios y ambiente (mediaAmbience.ts)
+  // ==========================================================================
+
+  /**
+   * Informa el resultado (0–1; 1 = la mejor) de una institución en una competencia que el
+   * mundo no corre (p. ej. una liga simulada afuera). Pesa en el cierre de la temporada como
+   * los de las federaciones, y lo reemplaza si los dos existen.
+   */
+  reportSeasonResult(institutionId: string, performance: number): void {
+    if (!(performance >= 0 && performance <= 1)) throw new Error(`SportWorld.reportSeasonResult: ${performance} fuera de 0–1`);
+    this._reportedResults.set(institutionId, performance);
+  }
+  /** Lo que espera la gente de la institución y su racha (solo las que tienen dirigencia). */
+  ambienceOf(institutionId: string): Readonly<IAmbience> | undefined { return this._ambience.get(institutionId); }
+  /** La tecnología de medios del país de la institución (sin país: 0, sin medios). */
+  mediaLevelFor(institutionId: string): number { return this.technologyOf(institutionId)?.media ?? 0; }
+  /** La presión del ambiente sobre quien decide (0–1). */
+  pressureFor(institutionId: string): number {
+    const a = this._ambience.get(institutionId);
+    return a ? pressureOf(a, this.mediaLevelFor(institutionId)) : 0;
+  }
+  /** La fama de un jugador en la prensa esa temporada (en desvíos; la misma para todos). */
+  playerHype(playerId: string, season: number): number { return playerHype(this._seed, playerId, season); }
+
+  /** Resultado de la temporada: el de las federaciones, o el informado. */
+  private seasonResults(): Map<string, number> {
     const perf = this.seasonPerformance();
+    for (const [id, p] of this._reportedResults) perf.set(id, p);
+    this._reportedResults.clear();
+    return perf;
+  }
+
+  private closeAmbience(perf: Map<string, number>): void {
+    for (const [id, a] of this._ambience) {
+      const p = perf.get(id);
+      if (p !== undefined) this._ambience.set(id, updateAmbience(a, p));
+    }
+  }
+
+  /** Cierra la economía de la temporada: por país y deporte (comparten el público). */
+  private closeEconomy(perf: Map<string, number>): void {
+    if (this._economy.size === 0) return;
     const groups = new Map<string, IEconomyEntry[]>();
     for (const [id, state] of [...this._economy].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
       const m = this._management.get(id)!;
@@ -592,7 +635,9 @@ export class SportWorld {
       }
     });
     this.syncManagedTeams(108);
-    this.closeEconomy();
+    const results = this.seasonResults();
+    this.closeAmbience(results);
+    this.closeEconomy(results);
     this._phase = 'closed';
   }
 

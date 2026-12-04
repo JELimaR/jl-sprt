@@ -36,7 +36,7 @@ describe("personas que dirigen", () => {
 
   it("estima con su sesgo y con un ruido que baja con su capacidad de evaluar", () => {
     const d = director("e");
-    d.judgment = { familyBias: { physical: 4, technical: -2, cognitive: 0, psychological: 0 }, ageBias: 0.5, originBias: 3, recency: 0.5 };
+    d.judgment = { familyBias: { physical: 4, technical: -2, cognitive: 0, psychological: 0 }, ageBias: 0.5, originBias: 3, recency: 0.5, mediaSusceptibility: 0.5 };
     const obs = { value: 50, family: "physical" as const, age: 20, homegrown: true };
     expect(judgmentBias(d, obs)).toBeCloseTo(4 + 0.5 * 6 + 3, 12);
     expect(judgmentBias(d, { ...obs, family: "technical", age: 30, homegrown: false })).toBeCloseTo(-2 - 2, 12);

@@ -104,6 +104,10 @@ export {
   practicesCost, affordablePractices,
 } from './World/Management/practices';
 export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
+export {
+  MEDIA_PARAMS, MEDIA_VISIBILITY, MEDIA_SALIENCE, initialAmbience, updateAmbience, pressureOf, playerHype, mediaBias, signingBiasOf,
+  type IAmbience,
+} from './World/Management/mediaAmbience';
 export { planSquads, squadPlanParamsOf, combinedEstimate, levelFromSpending, DEFAULT_SQUAD_PLAN_PARAMS } from './World/Management/Squads';
 export type { ISquadPlan, ISquadPlanParams, ISquadPlayerView } from './World/Management/Squads';
 export { simulateManagedClub, DEFAULT_MANAGED_CLUB_OPTIONS } from './World/Validation/managedClubSimulation';

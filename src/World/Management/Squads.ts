@@ -55,10 +55,12 @@ export interface ISquadPlanParams {
    * contrario, a los de 21 o menos (> 0 prefiere al veterano conocido; < 0, al juvenil).
    */
   veteranBias: number;
+  /** Puntos a los candidatos del mercado (la presión del ambiente empuja a fichar; mediaAmbience.ts). */
+  signingBias: number;
 }
 
 export const DEFAULT_SQUAD_PLAN_PARAMS: ISquadPlanParams = {
-  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0, veteranBias: 0,
+  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0, veteranBias: 0, signingBias: 0,
 };
 
 export interface ISquadPlan {
@@ -123,18 +125,20 @@ export function planSquads(
   const youth = YOUTH_DESC.flatMap((c) => groups.get(c)!);
 
   // 2. La primera.
+  const fromMarket = new Set(market);
   if (has.has('S')) {
     const pool = [...groups.get('S')!, ...youth, ...market].map(viewOf);
     const chosen = selectByTemplate(S, pool, S.template, (x) => {
       const v = views.get(x)!;
       const veteran = v.age >= 27 ? P.veteranBias : v.age <= 21 ? -P.veteranBias : 0;
-      return (v.wasSenior || v.homegrown ? P.continuityBonus : 0) + (v.homegrown ? P.originBias : 0) + veteran;
+      return (v.wasSenior || v.homegrown ? P.continuityBonus : 0) + (v.homegrown ? P.originBias : 0) + veteran
+        + (fromMarket.has(v) ? P.signingBias : 0);
     });
     for (const [x, slot] of chosen) {
       const v = views.get(x)!;
       plan.assignment.set(v.player.id, { category: 'S', slot });
       placed.add(v.player.id);
-      if (market.includes(v)) plan.signed.push(v.player.id);
+      if (fromMarket.has(v)) plan.signed.push(v.player.id);
     }
   }
 
