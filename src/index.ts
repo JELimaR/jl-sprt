@@ -98,6 +98,10 @@ export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
 export { SportState, PRACTICES, defaultSportEraProfile } from './World/Sport/SportState';
 export type { PracticeId, ISportEraProfile, ISportStateOptions, ISportStateRecord } from './World/Sport/SportState';
 export { formationEraOf } from './World/Sport/formationEra';
+export { planSquads, combinedEstimate, levelFromSpending, DEFAULT_SQUAD_PLAN_PARAMS } from './World/Management/Squads';
+export type { ISquadPlan, ISquadPlanParams, ISquadPlayerView } from './World/Management/Squads';
+export { proposeSquadRenewal, applySquadRenewal, SQUAD_RENEWAL_DECIDER } from './World/Management/squadRenewal';
+export type { ISquadRenewalAction, ISquadRenewalRecord } from './World/Management/squadRenewal';
 export {
   BUDGET_ITEMS, DEFAULT_BUDGET_SHARES, ECONOMY_PARAMS, attraction, updateReputation, spendShare, followerTargets,
   defaultBudgetTotal, spendingLimit, runSeasonEconomy,
@@ -112,7 +116,7 @@ export {
 export type { TechnologyAxis, ITechnologyLevels, ITechnologyMilestone, ScoutingRange } from './World/Technology/technology';
 
 // Gestión entre temporadas: decisores y acciones.
-export { PASSIVE_DECIDER } from './World/Management/SeasonDecision';
+export { PASSIVE_DECIDER, combineDeciders } from './World/Management/SeasonDecision';
 export type { IManagementAction, IInstitutionSeasonContext, IInstitutionDecider, ManagementActionHandler, IManagementRecord, SeasonPhase, IInstitutionManagement } from './World/Management/SeasonDecision';
 export { DIRECTOR_CAPACITIES, PLAYER_FAMILIES, drawDirector, directorAge, evaluationNoise, judgmentBias, estimateCapacity, sportingDecisionMaker } from './World/Management/Directors';
 export type { DirectorRole, DirectorCapacity, PlayerFamily, IDirector, IDirectorJudgment, IDirectorPersonality, IDirectorTenure, IDirectorDrawOptions, IPlayerObservation } from './World/Management/Directors';

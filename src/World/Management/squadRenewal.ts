@@ -1,0 +1,212 @@
+import { JDateTime, type TypeHalfWeekOfYear } from "jl-calendar";
+import { CLUB_SPORTS, type IClubPlayer, type IClubSport } from "jl-sprt-match";
+import type { IRandomSource, TypeCategory } from "jl-sprt-core";
+import type { SportWorld } from "../SportWorld";
+import type { Institution } from "../../JSportModule/data/Entities/Institution";
+import { formationEraOf } from "../Sport/formationEra";
+import type { ScoutingRange } from "../Technology/technology";
+import { sportingDecisionMaker, type PlayerFamily } from "./Directors";
+import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
+import { combinedEstimate, levelFromSpending, planSquads, type ISquadPlan, type ISquadPlayerView } from "./Squads";
+
+/**
+ * La renovación de planteles en el mundo (paso 6): arma la propuesta con lo que la
+ * institución estima de sus jugadores y de los candidatos del mercado, y la aplica.
+ *
+ * - **Mercado:** hasta que haya mercado de jugadores (etapa 3), los candidatos se generan
+ *   cada temporada. Su nivel sube con el gasto en plantel (+4 por cada vez que se duplica
+ *   respecto de la mediana de las instituciones del deporte en el país, ±8); cuántos hay
+ *   por puesto depende del alcance del scouting (la ciudad: uno cada dos puestos; el país:
+ *   uno; el continente: dos; el mundo: tres).
+ * - **Cantera:** los chicos nuevos se generan con la época de formación del país y un nivel
+ *   que sube con el gasto en cantera (+3 por duplicación, ±6).
+ * - **Estimación:** el cuerpo técnico de cada categoría observa a los suyos; el de la primera,
+ *   a los candidatos (con su calidad de scouting); quien decide lo deportivo suma su mirada.
+ */
+
+export interface ISquadRenewalAction extends IManagementAction {
+  kind: 'renew-squads';
+  /** Temporada en que rigen los planteles. */
+  season: number;
+  plan: ISquadPlan;
+  /** Los jugadores de la propuesta: los de la institución y los candidatos del mercado. */
+  players: Map<string, IClubPlayer>;
+  /** Chicos nuevos por categoría. */
+  intake: Partial<Record<TypeCategory, IClubPlayer[]>>;
+  /** Niveles con que se generaron los candidatos y los chicos. */
+  marketLevel: number;
+  academyLevel: number;
+}
+
+/** Lo que queda de cada renovación. */
+export interface ISquadRenewalRecord {
+  season: number;
+  institutionId: string;
+  debuts: number;
+  signings: number;
+  released: number;
+  retired: number;
+  intake: number;
+  playingUp: number;
+  reserveOverAge: number;
+  seniorMeanAge: number;
+  /** Jugadores de la primera formados en la institución. */
+  homegrownInSenior: number;
+  marketLevel: number;
+  academyLevel: number;
+}
+
+const CANDIDATES_PER_SLOT: Record<ScoutingRange, number> = { agglomeration: 0.5, country: 1, continent: 2, world: 3 };
+
+const seasonStart = (season: number) => JDateTime.createFromHalfWeekOfYearAndYear(1 as TypeHalfWeekOfYear, season, 'middle');
+
+type SquadTeam = {
+  squad: { members: IClubPlayer[]; memberIds: string[]; member(id: string): IClubPlayer; addMember(p: unknown): void; removeMember(id: string): void };
+  coaching?: {
+    observe?(squad: unknown, random: IRandomSource): Record<string, Record<string, number>>;
+    observeOpponent?(squad: unknown, random: IRandomSource): Record<string, Record<string, number>>;
+    observationSpread?(): number;
+    scoutingSpread?(): number;
+  };
+};
+const teamOf = (inst: Institution, c: TypeCategory) => inst.getTeam(c) as unknown as SquadTeam | undefined;
+
+function familyResolver(S: IClubSport): (k: string) => PlayerFamily | undefined {
+  return (k) => {
+    const d = (S.space as Record<string, { family?: string; modifiability?: string }>)[k];
+    if (!d || d.modifiability === 'constitutive') return undefined;
+    return d.family as PlayerFamily;
+  };
+}
+
+/** Mediana de una lista (sin valores: indefinida). */
+const median = (xs: number[]) => {
+  if (!xs.length) return undefined;
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
+};
+
+/**
+ * Propone los planteles de la temporada siguiente de una institución (con dirigencia y un
+ * deporte con jugadores). Sin eso, nada.
+ */
+export function proposeSquadRenewal(
+  world: SportWorld, institutionId: string, random: IRandomSource,
+  /** Con `perfectInformation`, decide con los valores reales (para medir cuánto cuesta estimar). */
+  opts: { perfectInformation?: boolean } = {},
+): ISquadRenewalAction | undefined {
+  const inst = world.getInstitution(institutionId);
+  const m = world.getInstitutionManagement(institutionId);
+  const S = inst ? CLUB_SPORTS[inst.sport as keyof typeof CLUB_SPORTS] : undefined;
+  if (!inst || !m || !S || inst.categories.length === 0) return undefined;
+  const season = world.currentSeason + 1;
+  const start = seasonStart(season);
+  const decider = sportingDecisionMaker(m);
+  const familyOf = familyResolver(S);
+  const state = m.polityId ? world.getSportState(m.polityId, inst.sport) : undefined;
+  const era = state ? formationEraOf(state) : undefined;
+  const levels = world.squadLevels;
+
+  // Gasto relativo: contra la mediana de las instituciones del deporte en el país.
+  const spend = (id: string, item: 'squad' | 'youth') => {
+    const b = world.getEconomy(id)?.budget;
+    return b ? b.total * b.shares[item] : undefined;
+  };
+  const peers = world.getInstitutions().filter((i) => i.sport === inst.sport && world.getInstitutionManagement(i.id)?.polityId === m.polityId);
+  const ref = (item: 'squad' | 'youth') => median(peers.map((i) => spend(i.id, item)).filter((x): x is number => x !== undefined));
+  const marketLevel = levelFromSpending(levels.market, spend(institutionId, 'squad'), ref('squad'), 4, 8);
+  const academyLevel = levelFromSpending(levels.academy, spend(institutionId, 'youth'), ref('youth'), 3, 6);
+
+  const est = random.fork('estimates');
+  const players = new Map<string, IClubPlayer>();
+  const views: ISquadPlayerView[] = [];
+  for (const c of inst.categories) {
+    const team = teamOf(inst, c)!;
+    const coachEst = team.coaching?.observe?.(team.squad, est.fork(`coach-${c}`));
+    const spread = team.coaching?.observationSpread?.() ?? 0;
+    for (const p of team.squad.members) {
+      const age = p.ageAt(start) ?? (c === 'S' ? 26 : 16);
+      const homegrown = world.homegrownOf(p.id) === institutionId || (world.homegrownOf(p.id) === undefined && c !== 'S');
+      players.set(p.id, p);
+      views.push({
+        player: p, age, category: c, homegrown, wasSenior: c === 'S',
+        estimate: opts.perfectInformation ? { ...p.system.capacities }
+          : combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
+            coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined),
+      });
+    }
+  }
+
+  // Candidatos del mercado.
+  const gen = random.fork('market');
+  const perSlot = CANDIDATES_PER_SLOT[world.scoutingRangeFor(institutionId)];
+  const slots: string[] = [];
+  for (let k = 0; k < Math.ceil(perSlot); k++) {
+    S.template.forEach((s, i) => { if (perSlot - k >= 1 || i % 2 === 0) slots.push(s); });
+  }
+  const candidates = slots.length
+    ? S.generate(`${institutionId}/${season}/M`, marketLevel, gen.next, slots, { season, category: 'S', formation: true, era })
+    : [];
+  const senior = inst.categories.includes('S') ? teamOf(inst, 'S') : undefined;
+  const pool = { memberIds: candidates.map((p) => p.id), member: (id: string) => candidates.find((p) => p.id === id)! };
+  const scoutEst = senior?.coaching?.observeOpponent?.(pool, est.fork('scouting'));
+  const scoutSpread = senior?.coaching?.scoutingSpread?.() ?? 0;
+  const market: ISquadPlayerView[] = candidates.map((p) => {
+    players.set(p.id, p);
+    const age = p.ageAt(start) ?? 26;
+    return {
+      player: p, age, category: 'S', homegrown: false, wasSenior: false,
+      estimate: opts.perfectInformation ? { ...p.system.capacities }
+        : combinedEstimate(decider, p.system.capacities, age, false, familyOf, est.fork(`dir-${p.id}`).next,
+          scoutEst?.[p.id] ? { estimate: scoutEst[p.id], spread: scoutSpread } : undefined),
+    };
+  });
+
+  const plan = planSquads(S, inst.categories, views, market, { originBias: opts.perfectInformation ? 0 : decider.judgment.originBias });
+
+  const intakeGen = random.fork('intake');
+  const intake: Partial<Record<TypeCategory, IClubPlayer[]>> = {};
+  for (const [c, need] of Object.entries(plan.intake) as [TypeCategory, string[]][]) {
+    intake[c] = S.generate(`${institutionId}/${season}/${c}/C`, academyLevel, intakeGen.fork(c).next, need, { season, category: c, formation: true, era });
+  }
+  return { kind: 'renew-squads', season, plan, players, intake, marketLevel, academyLevel };
+}
+
+/** Aplica la renovación: cada categoría queda con lo decidido, más los chicos nuevos. */
+export function applySquadRenewal(world: SportWorld, inst: Institution, action: IManagementAction): void {
+  const a = action as ISquadRenewalAction;
+  const start = seasonStart(a.season);
+  const wasSenior = new Set(teamOf(inst, 'S')?.squad.memberIds ?? []);
+  // Los de las formativas sin registro son de la casa (estaban antes de la gestión).
+  for (const c of inst.categories) {
+    if (c === 'S') continue;
+    for (const id of teamOf(inst, c)!.squad.memberIds) if (world.homegrownOf(id) === undefined) world.markHomegrown(id, inst.id);
+  }
+  for (const c of inst.categories) {
+    const team = teamOf(inst, c)!;
+    for (const id of [...team.squad.memberIds]) team.squad.removeMember(id);
+  }
+  for (const [id, { category }] of a.plan.assignment) teamOf(inst, category)!.squad.addMember(a.players.get(id)!);
+  let intake = 0;
+  for (const [c, kids] of Object.entries(a.intake) as [TypeCategory, IClubPlayer[]][]) {
+    for (const p of kids) { teamOf(inst, c)!.squad.addMember(p); world.markHomegrown(p.id, inst.id); intake++; }
+  }
+  const senior = teamOf(inst, 'S')?.squad.members ?? [];
+  const debuts = senior.filter((p) => !wasSenior.has(p.id) && world.homegrownOf(p.id) === inst.id).length;
+  world.recordSquadRenewal({
+    season: a.season, institutionId: inst.id, debuts, signings: a.plan.signed.length,
+    released: a.plan.released.length, retired: a.plan.retired.length, intake,
+    playingUp: a.plan.playingUp, reserveOverAge: a.plan.reserveOverAge,
+    seniorMeanAge: senior.length ? senior.reduce((s, p) => s + (p.ageAt(start) ?? 0), 0) / senior.length : NaN,
+    homegrownInSenior: senior.filter((p) => world.homegrownOf(p.id) === inst.id).length,
+    marketLevel: a.marketLevel as number, academyLevel: a.academyLevel as number,
+  });
+}
+
+/** Decisor que renueva los planteles de cada institución entre temporadas. */
+export const SQUAD_RENEWAL_DECIDER: IInstitutionDecider = {
+  decide: ({ world, institution, random }) => {
+    const a = proposeSquadRenewal(world, institution.id, random);
+    return a ? [a] : [];
+  },
+};

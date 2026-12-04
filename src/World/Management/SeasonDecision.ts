@@ -69,6 +69,14 @@ export interface IManagementRecord {
 export const PASSIVE_DECIDER: IInstitutionDecider = { decide: () => [] };
 
 /**
+ * Junta varios decisores: cada uno decide con su propia fuente de azar (`random.fork(k)`) y
+ * las acciones se aplican en el orden de los decisores.
+ */
+export function combineDeciders(...deciders: IInstitutionDecider[]): IInstitutionDecider {
+  return { decide: (ctx) => deciders.flatMap((d, k) => d.decide({ ...ctx, random: ctx.random.fork(`d${k}`) })) };
+}
+
+/**
  * Fase del ciclo de la temporada:
  *  - `in-season`: la temporada está abierta (o por correr);
  *  - `closed`: rankings consolidados, ascensos y descensos aplicados, el país avanzó;

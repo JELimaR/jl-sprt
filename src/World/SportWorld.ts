@@ -1,4 +1,4 @@
-import { JCalendar } from "jl-calendar";
+import { JCalendar, JDateTime, type TypeHalfWeekOfYear } from "jl-calendar";
 import { AnySportProfile, createRandomSource, FULL_INFORMATION_ACCESS, type IInformationAccess, type IRandomSource } from "jl-sprt-core";
 import { RankingStore } from "../JSportModule/Ranking/RankingStore";
 import { Confederation } from "../JSportModule/data/Entities/Confederation";
@@ -22,6 +22,7 @@ import {
   BUDGET_ITEMS, BudgetItem, DEFAULT_BUDGET_SHARES, IEconomyEntry, IEconomyRecord, IInstitutionEconomyState, IReputation,
   runSeasonEconomy, spendingLimit,
 } from "./Management/Economy";
+import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadRenewal";
 
 /**
  * SportWorld — agregado dueño del ESTADO DEL MUNDO de simulación.
@@ -101,6 +102,9 @@ export class SportWorld {
   private _tenures: IDirectorTenure[] = [];
   private _economy: Map<string, IInstitutionEconomyState> = new Map();
   private _economyLog: IEconomyRecord[] = [];
+  private _homegrown: Map<string, string> = new Map();
+  private _squadLog: ISquadRenewalRecord[] = [];
+  private _squadLevels = { academy: 44, market: 45 };
 
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
     this._currentSeason = season;
@@ -114,6 +118,8 @@ export class SportWorld {
       w.appointDirector(inst.id, a.role as DirectorRole, a.director as IDirector));
     this.registerManagementAction('dismiss-director', (w, inst, a) =>
       w.dismissDirector(inst.id, a.role as DirectorRole));
+    // Renovar los planteles de todas las categorías (squadRenewal.ts).
+    this.registerManagementAction('renew-squads', (w, inst, a) => applySquadRenewal(w, inst, a));
     // Y fijar el presupuesto de la temporada siguiente.
     this.registerManagementAction('set-budget', (w, inst, a) =>
       w.setBudget(inst.id, a.total as number, a.shares as Record<BudgetItem, number> | undefined));
@@ -310,6 +316,18 @@ export class SportWorld {
     return out;
   }
 
+  /**
+   * Pone al día (entrenamiento, maduración, lesiones) a todos los equipos de las
+   * instituciones con dirigencia hasta la media semana `hw` de la temporada en curso. Sin
+   * esto, un equipo solo avanza cuando juega, y las formativas sin torneo no entrenarían.
+   */
+  private syncManagedTeams(hw: number): void {
+    const at = JDateTime.createFromHalfWeekOfYearAndYear(hw as TypeHalfWeekOfYear, this._currentSeason, 'middle');
+    for (const id of [...this._management.keys()].sort()) {
+      for (const t of this._institutions.get(id)?.teams ?? []) (t as unknown as { syncTo(d: JDateTime): void }).syncTo(at);
+    }
+  }
+
   /** Cierra la economía de la temporada: por país y deporte (comparten el público). */
   private closeEconomy(): void {
     if (this._economy.size === 0) return;
@@ -335,6 +353,25 @@ export class SportWorld {
       }));
     }
   }
+
+  // ==========================================================================
+  // Planteles (squadRenewal.ts)
+  // ==========================================================================
+
+  /**
+   * Niveles base con que se generan los chicos de la cantera y los candidatos del mercado
+   * (escala de capacidad). El gasto de cada institución los corre (squadRenewal.ts).
+   */
+  get squadLevels(): Readonly<{ academy: number; market: number }> { return this._squadLevels; }
+  setSquadLevels(levels: Partial<{ academy: number; market: number }>): void { Object.assign(this._squadLevels, levels); }
+  /** Institución que formó al jugador (si se sabe). */
+  homegrownOf(playerId: string): string | undefined { return this._homegrown.get(playerId); }
+  markHomegrown(playerId: string, institutionId: string): void {
+    if (!this._homegrown.has(playerId)) this._homegrown.set(playerId, institutionId);
+  }
+  /** Lo que dejó cada renovación de planteles. */
+  get squadLog(): readonly ISquadRenewalRecord[] { return this._squadLog; }
+  recordSquadRenewal(r: ISquadRenewalRecord): void { this._squadLog.push(r); }
 
   /** ¿La institución puede tener director deportivo? Solo si su deporte ya es profesional en su país. */
   canHaveSportingDirector(institutionId: string): boolean {
@@ -494,6 +531,7 @@ export class SportWorld {
         states.forEach((st, i) => st.step(ind, total - before[i]));
       }
     });
+    this.syncManagedTeams(108);
     this.closeEconomy();
     this._phase = 'closed';
   }
@@ -553,6 +591,7 @@ export class SportWorld {
   openSeasonTournaments(profileFor?: (federation: Federation) => AnySportProfile): void {
     this._tournaments = new Map();
     for (const id of this._management.keys()) this.applyInformationAccess(id);
+    this.syncManagedTeams(1);
     this.getFederations().forEach((fed) => {
       const creators = fed.createTournamentList();
       if (creators.length === 0) return;
