@@ -1,5 +1,5 @@
 import { JCalendar, JDateTime, type TypeHalfWeekOfYear } from "jl-calendar";
-import { AnySportProfile, createRandomSource, FULL_INFORMATION_ACCESS, type IInformationAccess, type IRandomSource } from "jl-sprt-core";
+import { AnySportProfile, createRandomSource, FULL_INFORMATION_ACCESS, type IInformationAccess, type IRandomSource, type TypeCategory } from "jl-sprt-core";
 import { RankingStore } from "../JSportModule/Ranking/RankingStore";
 import { Confederation } from "../JSportModule/data/Entities/Confederation";
 import { Federation } from "../JSportModule/data/Entities/Federation";
@@ -9,7 +9,7 @@ import { SimulationContext } from "../Tournament/SimulationContext";
 import { Tournament } from "../Tournament/Tournament";
 import { teamsAssign } from "../Tournament/teamsAssign";
 import { AdvanceAll } from "../Tournament/Advance";
-import { ProfilesFactory } from "jl-sprt-match";
+import { ProfilesFactory, COACHED_SPORTS, createCoachingStaff, type TCoachedSport } from "jl-sprt-match";
 import { Polity } from "./Polity/Polity";
 import { SportState, type PracticeId } from "./Sport/SportState";
 import { ITechnologyLevels, ScoutingRange, informationAccessOf, practiceAllowed, scoutingRangeOf } from "./Technology/technology";
@@ -24,6 +24,7 @@ import {
 } from "./Management/Economy";
 import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadRenewal";
 import { facilitiesOf } from "./Management/practices";
+import { drawCoach, type ICoach, type ICoachTenure } from "./Management/Coaches";
 import { initialAmbience, playerHype, pressureOf, updateAmbience, type IAmbience } from "./Management/mediaAmbience";
 import { practiceGate } from "./Sport/practiceDiffusion";
 import { PRACTICES } from "./Sport/SportState";
@@ -110,6 +111,8 @@ export class SportWorld {
   private _practices: Map<string, Set<PracticeId>> = new Map();
   private _squadLog: ISquadRenewalRecord[] = [];
   private _ambience: Map<string, IAmbience> = new Map();
+  private _coaches: Map<string, ICoach> = new Map();
+  private _coachTenures: ICoachTenure[] = [];
   private _reportedResults: Map<string, number> = new Map();
   private _squadLevels = { academy: 44, market: 45 };
 
@@ -128,6 +131,9 @@ export class SportWorld {
     // Renovar los planteles de todas las categorías (squadRenewal.ts).
     this.registerManagementAction('renew-squads', (w, inst, a) => applySquadRenewal(w, inst, a));
     // Adoptar y dejar prácticas (practices.ts).
+    this.registerManagementAction('hire-coach', (w, inst, a) =>
+      w.hireCoach(inst.id, a.category as TypeCategory, a.coach as ICoach, a.contractUntil as number, a.exit as ICoachTenure['exit']));
+    this.registerManagementAction('renew-coach', (w, inst, a) => w.renewCoach(inst.id, a.category as TypeCategory, a.contractUntil as number));
     this.registerManagementAction('adopt-practice', (w, inst, a) => w.adoptPractice(inst.id, a.practice as PracticeId));
     this.registerManagementAction('drop-practice', (w, inst, a) => w.dropPractice(inst.id, a.practice as PracticeId));
     // Y fijar el presupuesto de la temporada siguiente.
@@ -237,6 +243,7 @@ export class SportWorld {
     this._practices.set(institutionId, new Set(opts.practices ?? (state ? PRACTICES.filter((p) => state.adoption(p) >= 0.5) : [])));
     this.applyFacilities(institutionId);
     this.applyInformationAccess(institutionId);
+    this.registerCurrentCoaches(institutionId);
     return m;
   }
 
@@ -343,6 +350,73 @@ export class SportWorld {
     for (const id of [...this._management.keys()].sort()) {
       for (const t of this._institutions.get(id)?.teams ?? []) (t as unknown as { syncTo(d: JDateTime): void }).syncTo(at);
     }
+  }
+
+  // ==========================================================================
+  // Entrenadores (Coaches.ts)
+  // ==========================================================================
+
+  /** Las personas que entrenan o entrenaron en el mundo. */
+  getCoach(personId: string): ICoach | undefined { return this._coaches.get(personId); }
+  /** Todos los contratos, en el orden en que empezaron. */
+  get coachTenures(): readonly ICoachTenure[] { return this._coachTenures; }
+  /** El contrato vigente del entrenador principal de una categoría. */
+  currentCoachTenure(institutionId: string, category: TypeCategory): ICoachTenure | undefined {
+    return this._coachTenures.find((t) => t.institutionId === institutionId && t.category === category && t.to === undefined);
+  }
+  coachOf(institutionId: string, category: TypeCategory): ICoach | undefined {
+    const t = this.currentCoachTenure(institutionId, category);
+    return t ? this._coaches.get(t.personId) : undefined;
+  }
+
+  /**
+   * Registra como personas a los entrenadores principales que ya tienen sus categorías (al
+   * crear la dirigencia), con contratos escalonados de 1 a 3 temporadas.
+   */
+  private registerCurrentCoaches(institutionId: string): void {
+    const inst = this._institutions.get(institutionId);
+    if (!inst || !(COACHED_SPORTS as readonly string[]).includes(inst.sport)) return;
+    const season = this._currentSeason;
+    for (const c of inst.categories) {
+      if (this.currentCoachTenure(institutionId, c)) continue;
+      const hc = (inst.getTeam(c) as unknown as { coaching?: { staff?: { headCoach?: { id: string; system: { capacities: Record<string, number> } } } } })
+        .coaching?.staff?.headCoach;
+      if (!hc) continue;
+      const caps = Object.values(hc.system.capacities);
+      const quality = caps.reduce((a, b) => a + b, 0) / caps.length;
+      const r = this._random.fork(`coach-${hc.id}`);
+      const coach = { ...drawCoach(r, { id: hc.id, level: quality, season }), quality, profile: false };
+      this._coaches.set(coach.id, coach);
+      this._coachTenures.push({ personId: coach.id, institutionId, category: c, from: season, contractUntil: season + Math.floor(3 * r.next()) });
+    }
+  }
+
+  /**
+   * Contrata un entrenador principal para una categoría desde la temporada siguiente: el
+   * anterior se va (`exit`) y el team pasa a tener el cuerpo técnico del nuevo.
+   */
+  hireCoach(institutionId: string, category: TypeCategory, coach: ICoach, contractUntil: number, exit: ICoachTenure['exit'] = 'replaced'): void {
+    const inst = this._institutions.get(institutionId);
+    const team = inst?.getTeam(category) as unknown as { replaceStaff(s: unknown, at: JDateTime): void } | undefined;
+    if (!inst || !team) throw new Error(`SportWorld.hireCoach: '${institutionId}' no tiene la categoría ${category}`);
+    if (!(COACHED_SPORTS as readonly string[]).includes(inst.sport)) throw new Error(`SportWorld.hireCoach: ${inst.sport} no tiene entrenadores`);
+    const next = this._currentSeason + 1;
+    if (!(contractUntil >= next)) throw new Error(`SportWorld.hireCoach: contrato hasta ${contractUntil}, antes de ${next}`);
+    const current = this.currentCoachTenure(institutionId, category);
+    if (current) { current.to = this._currentSeason; current.exit = exit; }
+    this._coaches.set(coach.id, coach);
+    this._coachTenures.push({ personId: coach.id, institutionId, category, from: next, contractUntil });
+    const at = JDateTime.createFromHalfWeekOfYearAndYear(108 as TypeHalfWeekOfYear, this._currentSeason, 'middle');
+    team.replaceStaff(createCoachingStaff(inst.sport as TCoachedSport, { id: coach.id, name: coach.name, level: coach.level }, { coachProfile: coach.profile, coachStyle: coach.profile }), at);
+    this.applyInformationAccess(institutionId);
+  }
+
+  /** Renueva el contrato del entrenador principal de una categoría. */
+  renewCoach(institutionId: string, category: TypeCategory, contractUntil: number): void {
+    const t = this.currentCoachTenure(institutionId, category);
+    if (!t) throw new Error(`SportWorld.renewCoach: '${institutionId}' no tiene entrenador en ${category}`);
+    if (!(contractUntil > this._currentSeason)) throw new Error(`SportWorld.renewCoach: contrato hasta ${contractUntil}`);
+    t.contractUntil = contractUntil;
   }
 
   // ==========================================================================

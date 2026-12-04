@@ -8,6 +8,8 @@ import { Polity } from "../Polity/Polity";
 import { SportState } from "../Sport/SportState";
 import { drawDirector, type IDirector } from "../Management/Directors";
 import { squadRenewalDecider } from "../Management/squadRenewal";
+import { coachDecider } from "../Management/coachDecider";
+import { combineDeciders } from "../Management/SeasonDecision";
 
 /**
  * Simulación de club con el modelo de gestión (plan SPORTS_MANAGEMENT etapa 1, paso 8).
@@ -33,6 +35,11 @@ export interface IManagedClubOptions {
   seasons: number;
   /** Equipos de la liga, con el club (par). */
   leagueSize: number;
+  /**
+   * Si el club elige a sus entrenadores (etapa 2): al vencer cada contrato, renueva o
+   * contrata del mercado. Sin esto, todos sus entrenadores son de nivel 50 para siempre.
+   */
+  coaches?: boolean;
   /** Quién decide en el club: con los valores reales, o una persona (con lo que se le fija). */
   decider: 'perfect' | {
     evaluation?: number;
@@ -65,6 +72,10 @@ export interface IManagedSeasonRecord {
   /** De la renovación que armó este plantel (sin valor la primera temporada). */
   debuts?: number; signings?: number; released?: number; retired?: number; playingUp?: number;
   ratingByCategory: Partial<Record<TypeCategory, number>>;
+  /** Lo que vale el entrenador principal de cada categoría del club. */
+  coachByCategory: Partial<Record<TypeCategory, number>>;
+  /** Entrenadores principales que cambió el club en el cierre anterior. */
+  coachChanges: number;
 }
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
@@ -118,7 +129,8 @@ export function simulateManagedClub(
   };
   const club = newInstitution('club', CATEGORIES);
   world.setupInstitutionManagement('club', { polityId: 'P', president: clubDirector(O.seed, O.firstSeason, O.decider) });
-  world.setInstitutionDecider('club', squadRenewalDecider({ perfectInformation: O.decider === 'perfect' }));
+  const squads = squadRenewalDecider({ perfectInformation: O.decider === 'perfect' });
+  world.setInstitutionDecider('club', O.coaches ? combineDeciders(squads, coachDecider({ perfectInformation: O.decider === 'perfect' })) : squads);
   const rivals = Array.from({ length: O.leagueSize - 1 }, (_, k) => {
     const id = `r${String(k).padStart(2, '0')}`;
     const inst = newInstitution(id, ['S']);
@@ -144,6 +156,8 @@ export function simulateManagedClub(
       seniorMeanAge: mean(senior.map((p) => p.ageAt(start) ?? NaN)),
       homegrownInSenior: senior.filter((p) => world.homegrownOf(p.id) === 'club').length,
       debuts: renewal?.debuts, signings: renewal?.signings, released: renewal?.released, retired: renewal?.retired, playingUp: renewal?.playingUp,
+      coachByCategory: Object.fromEntries(CATEGORIES.map((c) => [c, world.coachOf('club', c)?.quality ?? NaN])),
+      coachChanges: world.coachTenures.filter((t) => t.institutionId === 'club' && t.from === season && season > O.firstSeason).length,
       ratingByCategory: Object.fromEntries(CATEGORIES.map((c) => [c, mean((club.getTeam(c) as unknown as MatchTeam).squad.members.map((p) => bestSlot(S, p).rating))])),
     };
     const table = new Map(league.map((t) => [t.id, { pts: 0, diff: 0 }]));

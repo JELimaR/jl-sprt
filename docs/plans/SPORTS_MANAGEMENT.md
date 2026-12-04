@@ -212,6 +212,27 @@ con perfiles); evaluación del entrenador por resultados contra lo esperado (el
 director tiene una expectativa de la temporada); duración de los ciclos. Referencia:
 permanencia media de los entrenadores en las ligas reales.
 
+Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cuerpos técnicos):
+- **Paso 1, hecho: entrenadores como personas y su contratación** (`src/World/Management/Coaches.ts`,
+  `coachDecider.ts`; jl-sprt-match `createCoachingStaff`; `GESTION.md` §6.2). Cada
+  entrenador principal es una persona del mundo (su perfil y su estilo salen de su id) con
+  un contrato por categoría. Al vencer el contrato o al retirarse el entrenador, quien
+  decide lo deportivo compara al que está (lo conoce mejor; más continuidad según su
+  compromiso) con los candidatos de un mercado generado (más y mejores para la primera y
+  para quien más gasta) y renueva o contrata; el contrato dura según su paciencia. Estima a
+  los entrenadores con el ruido de su capacidad de evaluar y, al de la primera, con la fama
+  que le dan los medios. Un cuerpo técnico nuevo no sabe nada del plantel ni de los rivales.
+- **Paso 2: evaluación y despido.** Una expectativa de la temporada (lo que se estimaba del
+  plantel), el resultado contra ella con la memoria de quien decide (`recency`), la
+  paciencia y la presión del ambiente; despedir antes de que venza el contrato, también
+  dentro de la temporada. Referencia: permanencia media de los entrenadores en las ligas
+  reales.
+- **Paso 3: ayudantes.** Preparador físico, analista y asistente por categoría, según las
+  prácticas de la institución (preparación física, análisis del rival) y el rubro
+  funcionamiento.
+- **Paso 4: validación.** Con entrenadores, despidos y ayudantes: cuánto separa a una
+  dirigencia hábil de una terca, y la permanencia media contra la real.
+
 **Etapa 3 — Mercado de jugadores entre instituciones.** Pases entre instituciones del
 mundo y jugadores libres: valoración estimada, interés de las dos partes, el jugador
 elige (nivel del club, minutos que espera). Contratos con duración (el salario llega en la etapa 4):
