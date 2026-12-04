@@ -506,6 +506,48 @@ creencias que no esperan la mejora por edad; con la mejora esperada (la versión
 - Falta la visibilidad por puesto (el goleador se ve más que el defensor), que necesita
   del deporte qué capacidades se lucen en cada puesto.
 
+
+### 6.4 Ayudantes del cuerpo técnico (hecho, etapa 2 paso 3)
+
+`src/World/Management/Helpers.ts`; en el mundo, `SportWorld.syncHelpers` (al abrir la
+temporada y cuando cambia un entrenador). Los tipos y lo que hace cada uno son los del
+cuerpo técnico estándar del core: el asistente enseña técnica, evalúa y sabe de táctica;
+el preparador físico dosifica cargas, desarrolla lo físico y maneja la recuperación y las
+lesiones; el analista observa y procesa (lo propio y el rival).
+
+- **Asistente:** viene con el entrenador principal de la primera, con profesionalismo, y se
+  va con él. Su nivel, cerca del de su entrenador (4 puntos menos, desvío 4), sale del id
+  del entrenador: es el mismo en cualquier institución.
+- **Preparador físico** (en cada categoría, con la práctica preparación física) y
+  **analista** (en la primera y la reserva, con análisis del rival): son de la institución
+  y siguen cuando cambia el entrenador. Se contratan por 3 temporadas con un nivel de 45 (más
+  con más gasto en funcionamiento: +3 por duplicación respecto de la mediana, ±6), desvío 6;
+  al vencer, se lo reemplaza si aparece uno mejor. La práctica ya se paga con el rubro
+  funcionamiento (§3.1).
+- Los ayudantes se suman al cuerpo técnico del team sin reemplazarlo: el entrenador no
+  pierde lo que sabe del plantel ni de los rivales.
+
+**Medido** (handball, simulación de club, 3 semillas, temporadas 11–30; todas las rivales
+con las prácticas, y el club con ellas o sin preparación física ni análisis del rival):
+
+| Quien decide en el club | Puntos con ayudantes | Sin preparador ni analista | Nivel de la primera | Nivel de la reserva / S17 |
+|---|---|---|---|---|
+| Valores reales | 64 % | 54 % | 54.7 / 53.9 | 52.2 / 48.2 → 50.6 / 46.4 |
+| Realista | 60 % | 42 % | 54.0 / 52.8 | 52.1 / 47.8 → 50.5 / 45.8 |
+
+- **Pesan mucho:** sin preparador físico ni analista, cuando los rivales los tienen, el club
+  pierde 9 puntos porcentuales decidiendo con los valores reales y 18 decidiendo como la
+  realista. La diferencia entre las dos es el analista: mejora lo que el cuerpo técnico sabe
+  de los propios (y de los rivales), y con eso decide mejor quien estima con ruido. El
+  preparador físico forma: las formativas quedan 1.5–2 puntos más abajo sin él.
+- En esta simulación no hay economía: las prácticas no cuestan, así que la medición dice
+  cuánto valen, no si conviene pagarlas.
+- Con ayudantes, las dirigencias quedan (todas con ayudantes; antes de este paso entre
+  paréntesis): hábil 60 % (59), terca 62 % (57), realista 60 % (56), impaciente 51 % (49).
+  La terca queda arriba de la hábil (67–63, 65–68, 55–48): con un buen cuerpo técnico que
+  informa, el juicio de quien decide pesa menos, y la variación entre semillas sigue siendo
+  mayor que la diferencia entre dirigencias.
+
 ---
 
 ## 7. Economía

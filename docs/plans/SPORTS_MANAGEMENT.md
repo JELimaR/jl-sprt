@@ -272,7 +272,11 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
   visibilidad por puesto (el goleador se ve, el defensor no), recencia (`recency`),
   confirmación (el terco actualiza lento) y autoservicio (sus fichajes le parecen buenos).
   Necesita de jl-sprt-match los minutos por temporada de cada jugador.
-- **Paso 3: ayudantes.** Preparador físico, analista y asistente por categoría, según las
+- **Paso 3, hecho: ayudantes** (`GESTION.md` §6.4). Asistente con el entrenador de la
+  primera; preparador físico y analista de la institución, según sus prácticas. Medido: sin
+  preparador ni analista (con rivales que los tienen), el club pierde 9 puntos con los
+  valores reales y 18 como la realista. Con ayudantes, la terca queda arriba de la hábil:
+  la dirección pesa todavía menos (pendiente). Lo que se diseñó: Preparador físico, analista y asistente por categoría, según las
   prácticas de la institución (preparación física, análisis del rival) y el rubro
   funcionamiento.
 - **Paso 4: validación.** Con entrenadores, despidos y ayudantes: cuánto separa a una
@@ -326,7 +330,8 @@ Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la
 - *Observación:* la visibilidad por puesto (el goleador se ve más que el defensor; necesita
   del deporte qué capacidades se lucen en cada puesto); en la simulación de club las
   formativas no juegan partidos (sin minutos se las ve poco y debutan menos).
-- *Ayudantes:* hasta que haya un mercado de ayudantes, se generan; quien decide los elige
+- *Ayudantes:* pesan mucho (hasta 18 puntos) y en la simulación de club no cuestan: medir
+  con economía si conviene pagarlos; hasta que haya un mercado de ayudantes, se generan; quien decide los elige
   por su nivel real (sin estimar); el asistente no cambia con el estilo del entrenador.
 - *Gobierno:* las dirigencias no cambian nunca (sección siguiente); el liderazgo de quien
   decide todavía no pesa en nada.
