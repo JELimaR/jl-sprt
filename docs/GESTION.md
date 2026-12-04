@@ -451,6 +451,55 @@ temporadas 11–30):
   los niveles de cada categoría son casi los mismos. En el core forma sobre todo el
   entrenamiento; queda para el paso 3 (ayudantes).
 
+
+### 6.3 Lo que se cree de los jugadores (hecho, etapa 2 paso 2b)
+
+`src/World/Management/PlayerBeliefs.ts`; la observación, en `squadRenewal.ts`
+(`observeInstitutionPlayers`), al cerrar cada temporada (`SportWorld.endSeason`).
+
+Antes, cada temporada se estimaba a cada jugador desde cero con un ruido nuevo, sin
+memoria ni relación con lo que se vio jugar: un jugador podía parecer bueno un año y malo
+el siguiente sin haber cambiado, y eso hacía rotar el plantel artificialmente. Ahora cada
+institución guarda una **creencia** por jugador (lo que cree de cada capacidad y cuánto
+duda) y la actualiza al cerrar la temporada, como un filtro bayesiano:
+
+- **Lo que se ve:** el cuerpo técnico de la categoría lo observa entrenando (como antes) y
+  quien decide lo ve jugar. Su mirada es más precisa cuanto más jugó (minutos contra los
+  del que más jugó de su equipo, que registran los motores), en la primera (las
+  formativas se miran poco: 0.5 la reserva, 0.25 las demás) y en lo técnico (lo físico
+  0.75; lo cognitivo y lo psicológico 0.35). Un titular de la primera se ve con el doble de
+  precisión que una estimación suelta; sin minutos, con 0.3.
+- **Entre temporadas** el jugador cambia y la duda crece (desvío 5 hasta los 21 años, 3
+  hasta los 25, 2 después); lo que se creía no se mueve solo.
+- **Sesgos al leer:** halo (si a la primera le fue mejor que lo esperado, los que jugaron
+  parecen mejores: 4 puntos por unidad de sorpresa, la mitad con evaluación 100);
+  autoservicio (los que fichó quien decide: hasta 3 puntos, con su compromiso);
+  confirmación y recencia en cuánto pesa lo que creía (bayesiano con compromiso 0.5 y
+  recencia 0.5; el terco que mira la historia larga, más de tres veces).
+- **El fichaje** llega con lo que se estimó al ficharlo (con el sesgo del ganador) y su duda.
+- La expectativa de la temporada usa lo que se cree de los propios.
+
+**Medido** (como en §6.2: handball, 3 semillas, temporadas 11–30; antes → ahora):
+
+| Quien decide | Puntos | Fichajes por temporada | Debuts de la casa | Edad media de la primera |
+|---|---|---|---|---|
+| Valores reales | 65 % → 65 % | 0.7 → 0.7 | 1.1 → 1.2 | 28.9 → 28.9 |
+| Hábil | 59 % → 60 % | 2.2 → 2.2 | 1.3 → 1.0 | 29.6 → 30.1 |
+| Terca | 57 % → 59 % | 0.5 → 0.8 | 3.0 → 1.9 | 28.5 → 30.2 |
+| Realista | 53 % → 56 % | 3.5 → 3.0 | 2.0 → 1.4 | 28.9 → 29.5 |
+| Impaciente | 44 % → 45 % | 5.2 → 4.8 | 1.6 → 1.1 | 28.5 → 29.0 |
+
+- Recordar ayuda a quien estima con ruido: la realista gana 3–4 puntos y rota algo menos.
+  La hábil casi no cambia (ya estimaba bien).
+- **Efecto no buscado:** debutan menos juveniles y la primera envejece (medio año a año y
+  medio). Lo que se cree no sigue la mejora del que crece, y en la simulación de club las
+  formativas no juegan partidos (sin minutos, se las ve poco). Falta que quien decide
+  espere la mejora por edad (y que las formativas jueguen, en el mundo completo).
+- La hábil supera a la terca en dos de tres semillas (64–63, 72–68; 43–45): igual que
+  antes, la diferencia es chica.
+- Falta la visibilidad por puesto (el goleador se ve más que el defensor), que necesita
+  del deporte qué capacidades se lucen en cada puesto.
+
 ---
 
 ## 7. Economía

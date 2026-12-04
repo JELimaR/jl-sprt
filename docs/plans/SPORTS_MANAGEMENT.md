@@ -257,7 +257,11 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
     si el lugar nuevo es claramente mejor que el que tiene. El que se va abre una vacante,
     que su institución cubre en la misma ronda de decisiones. Así los buenos suben solos.
   - Referencia: permanencia media de los entrenadores en las ligas reales.
-- **Paso 2b: observar el rendimiento (con sesgos).** Hoy los jugadores se estiman desde sus
+- **Paso 2b, hecho: observar el rendimiento (con sesgos)** (`GESTION.md` §6.3). Medido: la
+  realista gana 3–4 puntos, la hábil casi nada; debutan menos juveniles (lo que se cree no
+  sigue la mejora por edad). Falta: esperar la mejora por edad y la visibilidad por puesto.
+  Los minutos salieron de lo que ya registran los motores (sin cambios en jl-sprt-match).
+  Lo que se diseñó: Hoy los jugadores se estiman desde sus
   capacidades con un ruido nuevo cada temporada, sin memoria ni relación con lo que se ve
   en los partidos. Pasa a ser: cada temporada, quien observa ve el rendimiento de cada
   jugador con un ruido que baja con los minutos jugados y con lo visible de su puesto, y
