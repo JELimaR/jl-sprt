@@ -311,6 +311,26 @@ El modelo depende del país y de la época (el profesionalismo empuja a las empr
 esto llegan el retiro y el mercado de dirigentes (pendientes del paso 4 de la etapa 1).
 Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la etapa 6.
 
+**Pendientes sueltos (lista única; se agregan a medida que aparecen).**
+- *Validación:* la dirección pesa poco entre dirigencias "buenas": la hábil y la terca casi
+  no se distinguen y la variación entre semillas es mayor que la diferencia (etapa 2,
+  pasos 2 y 2b). Hace falta pesar más la dirección (pedido de diseño) y medir con más
+  semillas.
+- *Entrenadores:* calibrar el umbral de despido (en las rivales, los despidos son el 10 %
+  de las salidas; en las ligas reales, la mayoría); los entrenadores de las formativas
+  siguen altos (61–65); el entrenador casi no pesa en la formación de los jugadores; la
+  revisión de mitad de temporada la llama la simulación de club, no el calendario del
+  mundo.
+- *Jugadores:* que el jugador elija su contrato (aceptar, pedir más, irse), con el mercado
+  de la etapa 3; los salarios solo tocan la caja al rescindir (etapa 4).
+- *Observación:* la visibilidad por puesto (el goleador se ve más que el defensor; necesita
+  del deporte qué capacidades se lucen en cada puesto); en la simulación de club las
+  formativas no juegan partidos (sin minutos se las ve poco y debutan menos).
+- *Ayudantes:* hasta que haya un mercado de ayudantes, se generan; quien decide los elige
+  por su nivel real (sin estimar); el asistente no cambia con el estilo del entrenador.
+- *Gobierno:* las dirigencias no cambian nunca (sección siguiente); el liderazgo de quien
+  decide todavía no pesa en nada.
+
 **Etapa 7 — Federación: selecciones.** La federación convoca jugadores de los clubes para
 sus selecciones por categoría (`managment.md` §3.6, gestión federativa de equipos), con su
 propio cuerpo técnico y sus ventanas en el calendario.
