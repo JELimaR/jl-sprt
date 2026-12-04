@@ -333,6 +333,15 @@ Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la
 - *Ayudantes:* pesan mucho (hasta 18 puntos) y en la simulación de club no cuestan: medir
   con economía si conviene pagarlos; hasta que haya un mercado de ayudantes, se generan; quien decide los elige
   por su nivel real (sin estimar); el asistente no cambia con el estilo del entrenador.
+- *Química:* quien decide arma la primera con lo que vale cada uno por separado; no ve la
+  experiencia conjunta ni la compatibilidad de los pares (el core sí: el tiempo juntos
+  realiza la compatibilidad, buena o mala, con techo y olvido). Falta que se perciba (con
+  error y sesgos: el leal la sobrevalora, el impaciente la ignora).
+- *Errores de valoración en los dos sentidos:* el que se ficha suele estar sobrevalorado y
+  el que se deja ir, subvalorado (se elige al que mejor pareció y se suelta al que peor
+  pareció). Hoy el mercado se genera y nadie más valora a los candidatos; con el mercado
+  entre instituciones (etapa 3), evaluar bien tiene que servir para aprovechar los errores
+  de los demás (comprar al que otros subvaloran, vender al que sobrevaloran). Medirlo ahí.
 - *Gobierno:* las dirigencias no cambian nunca (sección siguiente); el liderazgo de quien
   decide todavía no pesa en nada.
 
