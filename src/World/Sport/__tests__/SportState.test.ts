@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import { SportState, PRACTICES, defaultSportEraProfile } from "../SportState";
 import { IPolityIndicators, Polity, DEFAULT_REGIME } from "../../Polity/Polity";
 import { SportWorld } from "../../SportWorld";
+import { formationEraOf } from "../formationEra";
+import { formationIndex, initialTeam } from "jl-sprt-match";
+import { createRandomSource } from "jl-sprt-core";
 
 const indicators = (over: Partial<IPolityIndicators> = {}): IPolityIndicators => ({
   year: 2000, population: 1e6, urbanShare: 0.8, primacy: 0.2, incomePerCapita: 20, frontierIncome: 25, relativeIncome: 0.8, growth: 0.02,
@@ -112,5 +115,28 @@ describe("SportWorld con países y deportes", () => {
     expect(st.ceiling).toBeLessThan(alone.ceilingFor(ind) * st.fashion / alone.fashion);
     world.closeSeason();
     expect(st.history.map((r) => r.year)).toEqual([1948, 1949, 1950, 1951]);
+  });
+});
+
+describe("época de formación desde el estado del deporte", () => {
+  it("un deporte naciente forma peor que uno maduro, y el generador lo usa", () => {
+    const early = new SportState({ polityId: "p", sport: "handball", popularity: 0.01 });
+    const mature = new SportState({
+      polityId: "p", sport: "handball", popularity: 0.3,
+      adoption: { professionalism: 1, "physical-preparation": 1, "sports-medicine": 1, "opponent-analysis": 1 },
+    });
+    const e = formationEraOf(early), m = formationEraOf(mature);
+    expect(formationIndex(m)).toBeCloseTo(1, 12);
+    expect(formationIndex(e)).toBeLessThan(0.2);
+    // El volumen crece con la popularidad aunque no haya profesionalismo.
+    const popular = new SportState({ polityId: "p", sport: "handball", popularity: 0.25 });
+    expect(formationEraOf(popular).volume).toBeCloseTo(0.15 + 0.85 * 0.5, 12);
+
+    const total = (era: ReturnType<typeof formationEraOf>) => {
+      const team = initialTeam("handball", createRandomSource("g").next, { era });
+      return team.attributes.squad.members.reduce(
+        (acc, p) => acc + Object.values(p.system.capacities as Record<string, number>).reduce((a, b) => a + b, 0), 0);
+    };
+    expect(total(e)).toBeLessThan(total(m));
   });
 });

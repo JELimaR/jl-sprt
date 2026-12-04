@@ -102,6 +102,15 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   deporte (la popularidad ya no se congela); en el país, natalidad debajo del reemplazo,
   inmigración hacia los ricos, IDH mitad relativo a la frontera, salud separada (marca la
   mortalidad) y memoria de la natalidad (`MUNDO_EXTERIOR.md` §5).
+- **Paso 3, hecho: formación según la época** (jl-sprt-match `docs/EPOCA.md`;
+  jl-sprt `src/World/Sport/formationEra.ts`). Los generadores aceptan una época
+  (volumen y método, 0–1): un jugador formado en un deporte poco desarrollado pierde
+  hasta 10 puntos en lo físico entrenable, 8 en lo técnico, 6 en lo cognitivo, 4 en lo
+  madurativo y 3 en lo psicológico (no en lo constitutivo), y su formación tiene menos
+  horas. `formationEraOf` la saca del estado del deporte: volumen con la popularidad y el
+  profesionalismo; método con la preparación física, la medicina y el análisis. Con el
+  mismo nivel nominal, un plantel de handball de la época temprana le gana el 12 % de
+  los partidos a uno moderno (uno moderno con 5 puntos menos, el 17 %).
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

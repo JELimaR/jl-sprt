@@ -97,6 +97,7 @@ export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
 // Estado de cada deporte en cada país (su época).
 export { SportState, PRACTICES, defaultSportEraProfile } from './World/Sport/SportState';
 export type { PracticeId, ISportEraProfile, ISportStateOptions, ISportStateRecord } from './World/Sport/SportState';
+export { formationEraOf } from './World/Sport/formationEra';
 
 // Gestión entre temporadas: decisores y acciones.
 export { PASSIVE_DECIDER } from './World/Management/SeasonDecision';

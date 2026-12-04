@@ -81,10 +81,9 @@ elegir. Eso pesa en dos lugares:
 - **La cantera simulada:** sale sola del modelo (las escuelas entrenan con lo que la
   institución tiene).
 - **Los generados:** los planteles iniciales, los chicos que entran a las escuelas y los
-  jugadores del mercado generado usan `formationHistory` con horas de partido y de
-  entrenamiento fijas por deporte. Tienen que tomarlas de la época del deporte, si no un
-  jugador generado en los comienzos tendría la formación de uno moderno. Es poco
-  trabajo: las horas pasan a ser una función del estado del deporte.
+  jugadores del mercado generado se generan con la época de su deporte en su país
+  (`formationEraOf`; jl-sprt-match `docs/EPOCA.md`): menos de lo entrenable y menos horas
+  de formación cuando el deporte está poco desarrollado.
 
 Como las capacidades son absolutas (0–100), los niveles medios suben con los años. Eso
 es parte de la historia que se cuenta, no un error a corregir.
