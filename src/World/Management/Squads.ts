@@ -50,10 +50,15 @@ export interface ISquadPlanParams {
   continuityBonus: number;
   /** Sesgo de origen de quien decide (puntos extra a los de la casa; < 0, prefiere a los de afuera). */
   originBias: number;
+  /**
+   * Preferencia por lo seguro al armar la primera: puntos a los de 27 o más y, con el signo
+   * contrario, a los de 21 o menos (> 0 prefiere al veterano conocido; < 0, al juvenil).
+   */
+  veteranBias: number;
 }
 
 export const DEFAULT_SQUAD_PLAN_PARAMS: ISquadPlanParams = {
-  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0,
+  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0, veteranBias: 0,
 };
 
 export interface ISquadPlan {
@@ -80,6 +85,19 @@ function estimatedView(v: ISquadPlayerView): IClubPlayer {
 }
 
 const YOUTH_DESC = CATEGORIES.filter((c) => c !== 'S'); // S23 … S13
+
+/**
+ * Lo que la personalidad y el juicio de quien decide ponen en el plan: el compromiso con lo
+ * que ya tiene (continuidad: 0 a 2 puntos, 1 con compromiso 0.5), su sesgo de origen y su
+ * aversión al riesgo (preferencia por los veteranos: ±2 puntos en los extremos).
+ */
+export function squadPlanParamsOf(d: IDirector): Partial<ISquadPlanParams> {
+  return {
+    continuityBonus: 2 * d.personality.commitment,
+    originBias: d.judgment.originBias,
+    veteranBias: 4 * (d.personality.riskAversion - 0.5),
+  };
+}
 
 /**
  * Arma los planteles de la temporada siguiente. `categories` son las que tiene la
@@ -109,7 +127,8 @@ export function planSquads(
     const pool = [...groups.get('S')!, ...youth, ...market].map(viewOf);
     const chosen = selectByTemplate(S, pool, S.template, (x) => {
       const v = views.get(x)!;
-      return (v.wasSenior || v.homegrown ? P.continuityBonus : 0) + (v.homegrown ? P.originBias : 0);
+      const veteran = v.age >= 27 ? P.veteranBias : v.age <= 21 ? -P.veteranBias : 0;
+      return (v.wasSenior || v.homegrown ? P.continuityBonus : 0) + (v.homegrown ? P.originBias : 0) + veteran;
     });
     for (const [x, slot] of chosen) {
       const v = views.get(x)!;

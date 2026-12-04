@@ -7,7 +7,7 @@ import { formationEraOf } from "../Sport/formationEra";
 import type { ScoutingRange } from "../Technology/technology";
 import { sportingDecisionMaker, type PlayerFamily } from "./Directors";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
-import { combinedEstimate, levelFromSpending, planSquads, type ISquadPlan, type ISquadPlayerView } from "./Squads";
+import { combinedEstimate, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
 /**
  * La renovación de planteles en el mundo (paso 6): arma la propuesta con lo que la
@@ -162,7 +162,8 @@ export function proposeSquadRenewal(
     };
   });
 
-  const plan = planSquads(S, inst.categories, views, market, { originBias: opts.perfectInformation ? 0 : decider.judgment.originBias });
+  // Con los valores reales, tampoco hay sesgos ni personalidad: el plan de la simulación de club.
+  const plan = planSquads(S, inst.categories, views, market, opts.perfectInformation ? {} : squadPlanParamsOf(decider));
 
   const intakeGen = random.fork('intake');
   const intake: Partial<Record<TypeCategory, IClubPlayer[]>> = {};
@@ -204,9 +205,14 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
 }
 
 /** Decisor que renueva los planteles de cada institución entre temporadas. */
-export const SQUAD_RENEWAL_DECIDER: IInstitutionDecider = {
-  decide: ({ world, institution, random }) => {
-    const a = proposeSquadRenewal(world, institution.id, random);
-    return a ? [a] : [];
-  },
-};
+export const SQUAD_RENEWAL_DECIDER: IInstitutionDecider = squadRenewalDecider();
+
+/** El mismo decisor, con opciones (p. ej. decidir con los valores reales, para medir). */
+export function squadRenewalDecider(opts: { perfectInformation?: boolean } = {}): IInstitutionDecider {
+  return {
+    decide: ({ world, institution, random }) => {
+      const a = proposeSquadRenewal(world, institution.id, random, opts);
+      return a ? [a] : [];
+    },
+  };
+}

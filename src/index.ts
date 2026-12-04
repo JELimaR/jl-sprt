@@ -98,9 +98,11 @@ export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
 export { SportState, PRACTICES, defaultSportEraProfile } from './World/Sport/SportState';
 export type { PracticeId, ISportEraProfile, ISportStateOptions, ISportStateRecord } from './World/Sport/SportState';
 export { formationEraOf } from './World/Sport/formationEra';
-export { planSquads, combinedEstimate, levelFromSpending, DEFAULT_SQUAD_PLAN_PARAMS } from './World/Management/Squads';
+export { planSquads, squadPlanParamsOf, combinedEstimate, levelFromSpending, DEFAULT_SQUAD_PLAN_PARAMS } from './World/Management/Squads';
 export type { ISquadPlan, ISquadPlanParams, ISquadPlayerView } from './World/Management/Squads';
-export { proposeSquadRenewal, applySquadRenewal, SQUAD_RENEWAL_DECIDER } from './World/Management/squadRenewal';
+export { simulateManagedClub, DEFAULT_MANAGED_CLUB_OPTIONS } from './World/Validation/managedClubSimulation';
+export type { IManagedClubOptions, IManagedSeasonRecord } from './World/Validation/managedClubSimulation';
+export { proposeSquadRenewal, applySquadRenewal, SQUAD_RENEWAL_DECIDER, squadRenewalDecider } from './World/Management/squadRenewal';
 export type { ISquadRenewalAction, ISquadRenewalRecord } from './World/Management/squadRenewal';
 export {
   BUDGET_ITEMS, DEFAULT_BUDGET_SHARES, ECONOMY_PARAMS, attraction, updateReputation, spendShare, followerTargets,

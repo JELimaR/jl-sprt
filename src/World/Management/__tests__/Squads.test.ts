@@ -8,7 +8,7 @@ import { SportWorld } from "../../SportWorld";
 import { Polity } from "../../Polity/Polity";
 import { SportState } from "../../Sport/SportState";
 import { drawDirector } from "../Directors";
-import { levelFromSpending, planSquads, type ISquadPlayerView } from "../Squads";
+import { levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlayerView } from "../Squads";
 import { SQUAD_RENEWAL_DECIDER } from "../squadRenewal";
 
 const S = CLUB_SPORTS.handball!;
@@ -35,6 +35,19 @@ describe("plan de planteles (con lo que se estima)", () => {
     const plan = planSquads(S, ["S"], vs, market);
     expect(plan.retired).toContain(players[0].id);
     expect(plan.signed.length).toBeGreaterThan(0);
+  });
+
+  it("la personalidad de quien decide entra en el plan: continuidad, origen, veteranos", () => {
+    const d = drawDirector(createRandomSource("x"), { id: "x", level: 50, season: 2200 });
+    d.personality.commitment = 1; d.personality.riskAversion = 1; d.judgment.originBias = 3;
+    expect(squadPlanParamsOf(d)).toEqual({ continuityBonus: 2, originBias: 3, veteranBias: 2 });
+    // Un veterano y un juvenil iguales en lo estimado: el averso al riesgo elige al veterano.
+    const [vet, kid] = S.generate("V", 45, createRandomSource("vk").next, [S.template[0], S.template[0]], { season: 2200 });
+    const same = { ...vet.system.capacities };
+    const vs = [{ ...view(vet, same), age: 30, wasSenior: false }, { ...view(kid, same), age: 20, wasSenior: false }];
+    const tmpl = { ...S, template: [S.template[0]] };
+    expect(planSquads(tmpl, ["S"], vs, [], { veteranBias: 2 }).assignment.has(vet.id)).toBe(true);
+    expect(planSquads(tmpl, ["S"], vs, [], { veteranBias: -2 }).assignment.has(kid.id)).toBe(true);
   });
 
   it("el gasto corre el nivel: +k por duplicación, acotado", () => {
