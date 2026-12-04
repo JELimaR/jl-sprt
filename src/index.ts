@@ -98,6 +98,12 @@ export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
 export { SportState, PRACTICES, defaultSportEraProfile } from './World/Sport/SportState';
 export type { PracticeId, ISportEraProfile, ISportStateOptions, ISportStateRecord } from './World/Sport/SportState';
 export { formationEraOf } from './World/Sport/formationEra';
+export { DIFFUSION_PARAMS, leisureOf, sportMoney, practiceGate, adoptionHazard, diffuseShare } from './World/Sport/practiceDiffusion';
+export {
+  PRACTICE_COST, BASE_OPERATIONS, OPERATIONS_FLOOR, facilitiesOf, institutionFormationEra, institutionAdoptionProbability, budgetSharesOf,
+  practicesCost, affordablePractices,
+} from './World/Management/practices';
+export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
 export { planSquads, squadPlanParamsOf, combinedEstimate, levelFromSpending, DEFAULT_SQUAD_PLAN_PARAMS } from './World/Management/Squads';
 export type { ISquadPlan, ISquadPlanParams, ISquadPlayerView } from './World/Management/Squads';
 export { simulateManagedClub, DEFAULT_MANAGED_CLUB_OPTIONS } from './World/Validation/managedClubSimulation';

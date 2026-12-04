@@ -1,5 +1,6 @@
 import { createRandomSource } from "jl-sprt-core";
 import type { IPolityIndicators } from "../Polity/Polity";
+import { diffuseShare, leisureOf, practiceGate } from "./practiceDiffusion";
 
 /**
  * Estado de un deporte en un país: la "época" del deporte (docs/GESTION.md §3).
@@ -19,8 +20,13 @@ import type { IPolityIndicators } from "../Polity/Polity";
  *     golpes a la moda que se desvanecen con ella (vida media ≈ 14 años).
  * - **Prácticas**: genéricas (`PRACTICES`); cada deporte dice cuánto pesa cada una
  *   (`ISportEraProfile`). De cada práctica se guarda la parte de las instituciones del
- *   país que ya la adoptó (0 = no existe todavía). La aparición y la difusión las
- *   deciden las instituciones (paso 7 del plan); acá solo se guardan y se consultan.
+ *   país que ya la adoptó (0 = no existe todavía). Aparecen y se difunden solas
+ *   (`practiceDiffusion.ts`: innovación e imitación, con lo que la época permite); las
+ *   instituciones del mundo con dirigencia deciden además por su cuenta.
+ * - **Madurez y medios en la popularidad:** el techo se multiplica por
+ *   (0.6 + 0.4·madurez)·(0.85 + 0.15·medios): un deporte profesional, con preparación y
+ *   análisis, y que se ve en los medios, atrae más (1 en un deporte maduro con medios
+ *   modernos; 0.51 en los comienzos).
  */
 
 /** Prácticas genéricas, independientes del deporte. */
@@ -61,6 +67,11 @@ export interface ISportStateOptions {
   seed?: number | string;
   /** Sin moda ni eventos (para pruebas). */
   noise?: boolean;
+  /**
+   * Las prácticas se difunden solas y la madurez y los medios suben el techo (por defecto,
+   * sí). Con false, la adopción queda como se fije (`setAdoption`) y el techo es el de antes.
+   */
+  diffusion?: boolean;
 }
 
 export interface ISportStateRecord {
@@ -120,6 +131,7 @@ export class SportState {
   private readonly _adoption: Record<PracticeId, number>;
   private readonly _rng: ReturnType<typeof createRandomSource>;
   private readonly _noise: boolean;
+  private readonly _diffusion: boolean;
   /** Primer año avanzado: el azar se deriva de los años transcurridos, no de la etiqueta. */
   private _baseYear?: number;
   readonly history: ISportStateRecord[] = [];
@@ -134,6 +146,7 @@ export class SportState {
       PRACTICES.map((p) => [p, clamp(opts.adoption?.[p] ?? 0, 0, 1)]),
     ) as Record<PracticeId, number>;
     this._noise = opts.noise ?? true;
+    this._diffusion = opts.diffusion ?? true;
     this._rng = createRandomSource(opts.seed ?? `${opts.polityId}|${opts.sport}`);
   }
 
@@ -175,9 +188,10 @@ export class SportState {
    * @param rivals suma de la popularidad de los otros deportes del país.
    */
   ceilingFor(ind: IPolityIndicators, rivals = 0): number {
-    const leisure = smooth(Math.log(ind.incomePerCapita), Math.log(2), Math.log(20));
+    const leisure = leisureOf(ind.incomePerCapita);
     const urban = 0.4 + 0.6 * ind.urbanShare;
-    const base = this.profile.appeal * (0.15 + 0.85 * leisure) * urban * this.fashion;
+    const era = this._diffusion ? (0.6 + 0.4 * this.maturity()) * (0.85 + 0.15 * (ind.technology?.media ?? 0)) : 1;
+    const base = this.profile.appeal * (0.15 + 0.85 * leisure) * urban * this.fashion * era;
     return Math.min(1, base / (1 + RIVALRY * rivals));
   }
 
@@ -207,6 +221,13 @@ export class SportState {
     const rate = POPULARITY_RATE * (0.4 + 0.6 * smooth(ind.stability, 0.15, 0.5));
     const p = this._popularity;
     this._popularity = clamp(p + rate * p * (1 - p / Math.max(this._ceiling, POPULARITY_FLOOR)), POPULARITY_FLOOR, 1);
+    if (this._diffusion) {
+      // Las prácticas, con lo del año anterior: todas ven la misma foto.
+      const before = { ...this._adoption };
+      for (const pr of PRACTICES) {
+        this._adoption[pr] = diffuseShare(before[pr], practiceGate(pr, ind, this._popularity, before), ind.regime.openness);
+      }
+    }
     const rec: ISportStateRecord = {
       year: ind.year,
       popularity: this._popularity,

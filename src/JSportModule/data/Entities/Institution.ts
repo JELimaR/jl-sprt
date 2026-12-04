@@ -82,6 +82,14 @@ export class Institution extends TDC<IInstitutionData, IInstitutionCreator> {
 
   /** Implementa `ITeamOwner.trainingFacilities`: lo leen los teams de la institución. */
   get trainingFacilities(): number | undefined { return this.info.trainingFacilities }
+  /**
+   * Cambia las instalaciones. Los teams deben estar al día (syncTo) antes del cambio, para
+   * que no altere el pasado: el mundo lo hace entre temporadas, ya sincronizado.
+   */
+  setTrainingFacilities(value: number): void {
+    assertUnitInterval('trainingFacilities', value);
+    this.info.trainingFacilities = value;
+  }
   /** Implementa `ITeamOwner.coordination`. */
   get coordination(): number | undefined { return this.info.coordination }
 

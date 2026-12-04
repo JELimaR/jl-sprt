@@ -9,12 +9,13 @@ import { createRandomSource } from "jl-sprt-core";
 const indicators = (over: Partial<IPolityIndicators> = {}): IPolityIndicators => ({
   year: 2000, population: 1e6, urbanShare: 0.8, primacy: 0.2, incomePerCapita: 20, frontierIncome: 25, relativeIncome: 0.8, growth: 0.02,
   gini: 0.4, hdi: 0.8, stability: 0.7, birthRate: 0.015, deathRate: 0.008, netMigrationRate: 0,
-  regime: { ...DEFAULT_REGIME }, ...over,
+  regime: { ...DEFAULT_REGIME },
+  worldTechnology: { media: 1, transport: 1, data: 1 }, technology: { media: 1, transport: 1, data: 1 }, ...over,
 });
 
 describe("SportState", () => {
   it("la popularidad crece de forma logística hacia el techo y tarda décadas", () => {
-    const st = new SportState({ polityId: "p", sport: "x", popularity: 0.02, noise: false });
+    const st = new SportState({ polityId: "p", sport: "x", diffusion: false, popularity: 0.02, noise: false });
     const ind = indicators();
     const series: number[] = [];
     for (let y = 0; y < 80; y++) series.push(st.step({ ...ind, year: 2000 + y }).popularity);
@@ -26,36 +27,36 @@ describe("SportState", () => {
   });
 
   it("el techo sube con el ingreso y la ciudad, y con el atractivo del deporte", () => {
-    const st = new SportState({ polityId: "p", sport: "x" });
+    const st = new SportState({ polityId: "p", sport: "x", diffusion: false });
     const rich = st.ceilingFor(indicators());
     expect(st.ceilingFor(indicators({ incomePerCapita: 3 }))).toBeLessThan(rich);
     expect(st.ceilingFor(indicators({ urbanShare: 0.3 }))).toBeLessThan(rich);
-    const appealing = new SportState({ polityId: "p", sport: "y", profile: { ...defaultSportEraProfile("y"), appeal: 0.6 } });
+    const appealing = new SportState({ polityId: "p", sport: "y", diffusion: false, profile: { ...defaultSportEraProfile("y"), appeal: 0.6 } });
     expect(appealing.ceilingFor(indicators())).toBeCloseTo(2 * rich, 12);
   });
 
   it("si el techo baja, la popularidad baja", () => {
-    const st = new SportState({ polityId: "p", sport: "x", popularity: 0.25, noise: false });
+    const st = new SportState({ polityId: "p", sport: "x", diffusion: false, popularity: 0.25, noise: false });
     st.step(indicators({ incomePerCapita: 2.5, urbanShare: 0.3 }));
     expect(st.popularity).toBeLessThan(0.25);
   });
 
   it("con poca estabilidad crece más lento", () => {
-    const a = new SportState({ polityId: "p", sport: "x", popularity: 0.02, noise: false });
-    const b = new SportState({ polityId: "p", sport: "x", popularity: 0.02, noise: false });
+    const a = new SportState({ polityId: "p", sport: "x", diffusion: false, popularity: 0.02, noise: false });
+    const b = new SportState({ polityId: "p", sport: "x", diffusion: false, popularity: 0.02, noise: false });
     a.step(indicators({ stability: 0.8 }));
     b.step(indicators({ stability: 0.1 }));
     expect(b.popularity).toBeLessThan(a.popularity);
   });
 
   it("los otros deportes del país bajan el techo", () => {
-    const st = new SportState({ polityId: "p", sport: "x", noise: false });
+    const st = new SportState({ polityId: "p", sport: "x", diffusion: false, noise: false });
     expect(st.ceilingFor(indicators(), 0.3)).toBeCloseTo(st.ceilingFor(indicators()) / 1.6, 12);
   });
 
   it("con moda y eventos, la popularidad sigue moviéndose después de madurar, y es reproducible", () => {
     const run = (seed: string) => {
-      const st = new SportState({ polityId: "p", sport: "x", popularity: 0.2, seed });
+      const st = new SportState({ polityId: "p", sport: "x", diffusion: false, popularity: 0.2, seed });
       const out: number[] = [];
       for (let y = 0; y < 300; y++) out.push(st.step(indicators({ year: 2000 + y })).popularity);
       return { out, events: st.eventLog.length };

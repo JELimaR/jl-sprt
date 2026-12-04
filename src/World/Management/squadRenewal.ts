@@ -4,6 +4,7 @@ import type { IRandomSource, TypeCategory } from "jl-sprt-core";
 import type { SportWorld } from "../SportWorld";
 import type { Institution } from "../../JSportModule/data/Entities/Institution";
 import { formationEraOf } from "../Sport/formationEra";
+import { institutionFormationEra } from "./practices";
 import type { ScoutingRange } from "../Technology/technology";
 import { sportingDecisionMaker, type PlayerFamily } from "./Directors";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
@@ -104,7 +105,9 @@ export function proposeSquadRenewal(
   const decider = sportingDecisionMaker(m);
   const familyOf = familyResolver(S);
   const state = m.polityId ? world.getSportState(m.polityId, inst.sport) : undefined;
-  const era = state ? formationEraOf(state) : undefined;
+  const has = (p: Parameters<typeof world.hasPractice>[1]) => world.hasPractice(institutionId, p);
+  // La formación de sus chicos: el volumen del país, el método de sus propias prácticas.
+  const era = state ? institutionFormationEra(formationEraOf(state), has) : undefined;
   const levels = world.squadLevels;
 
   // Gasto relativo: contra la mediana de las instituciones del deporte en el país.
@@ -139,7 +142,11 @@ export function proposeSquadRenewal(
 
   // Candidatos del mercado.
   const gen = random.fork('market');
-  const perSlot = CANDIDATES_PER_SLOT[world.scoutingRangeFor(institutionId)];
+  const range = world.scoutingRangeFor(institutionId);
+  let perSlot = CANDIDATES_PER_SLOT[range];
+  // Sin red de scouting, a lo sumo uno por puesto; con mercado internacional, uno más lejos.
+  if (!has('scouting')) perSlot = Math.min(perSlot, 1);
+  if (has('international-market') && (range === 'continent' || range === 'world')) perSlot += 1;
   const slots: string[] = [];
   for (let k = 0; k < Math.ceil(perSlot); k++) {
     S.template.forEach((s, i) => { if (perSlot - k >= 1 || i % 2 === 0) slots.push(s); });

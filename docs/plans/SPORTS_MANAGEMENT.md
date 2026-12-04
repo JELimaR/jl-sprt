@@ -150,7 +150,20 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   Medido en handball: la primera queda 0.7–1 punto debajo de la armada con los valores
   reales; con estimaciones se ficha tres veces más (maldición del ganador). Falta: la
   reserva dentro de la temporada.
-- **Paso 7, pendiente: aparición y difusión de prácticas** (se pasó al 8 primero).
+- **Paso 7, hecho: aparición y difusión de prácticas** (`src/World/Sport/practiceDiffusion.ts`,
+  `src/World/Management/practices.ts`, `practiceDecider.ts`; `GESTION.md` §3.1). En
+  cada país, cada práctica se difunde como una innovación (Bass), con una compuerta de la
+  época: el dinero del deporte para el profesionalismo; el profesionalismo, la salud, los
+  medios, el transporte y la apertura para las demás. Cada institución con dirigencia
+  adopta por su cuenta según la apertura y el compromiso de quien decide y su plata,
+  paga sus prácticas con el rubro funcionamiento y reparte el presupuesto según la
+  persona: los tercos ponen más en el plantel (más todavía si son ricos) y no invierten
+  en infraestructura. Las prácticas dan las instalaciones de entrenamiento, el método de
+  formación de su cantera y cuántos candidatos ve del mercado. Medido: un deporte se
+  profesionaliza en unos 20 años (2235–2254 en el país por defecto; medio siglo antes o
+  después según riqueza y apertura); las abiertas adoptan 3–7 años antes que la mitad del
+  país, las tercas llegan tarde o nunca (2 prácticas e instalaciones 0.5 contra ≈ 6 y
+  0.75). Falta: que el reparto distinga a la terca rica de la pobre (hoy topan los pisos).
 - **Paso 8, hecho (primera validación)** (`src/World/Validation/managedClubSimulation.ts`;
   `GESTION.md` §8.1). La simulación de club con los planteles del modelo, en handball y
   fútbol, con cuatro dirigencias. Decidir con estimaciones cuesta ≈ 0.7 puntos de nivel
@@ -176,6 +189,19 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
 - Resultado: la simulación de club usa el modelo en lugar de su lógica propia; medir
   cuánto pierde el decisor realista frente al perfecto y cuánto vale una dirigencia hábil
   contra una terca.
+
+**Pendientes de diseño (pedidos, se hacen después del paso 7):**
+- **Los medios y el "ambiente" sesgan las decisiones.** Sobre todo con más tecnología de
+  medios, la prensa destaca jugadores y el clima alrededor de la institución empuja la
+  estimación de quien decide (un sesgo de exposición: el jugador mediático parece mejor;
+  la presión empuja a fichar). Escala con los medios del país y con la susceptibilidad de
+  la persona.
+- **La dirección tiene que pesar mucho**, en la gestión y en los cuerpos técnicos. La
+  primera validación (paso 8) muestra que hoy casi no pesa: es un objetivo explícito
+  para las etapas 2 y siguientes (decidir el staff, paciencia con el entrenador, el
+  presupuesto en el bucle), y se mide igual que en el paso 8.
+- **Los tercos con plata compran de más y no invierten en infraestructura:** hecho en el
+  paso 7 (reparto del presupuesto según la persona).
 
 **Etapa 2 — Personas del staff (recursos humanos).** Contratar y despedir entrenadores,
 analistas y preparadores físicos por categoría; un mercado de staff (personas generadas

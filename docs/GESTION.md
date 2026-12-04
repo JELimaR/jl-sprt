@@ -91,6 +91,84 @@ es parte de la historia que se cuenta, no un error a corregir.
 **Las reglas del juego** también cambian con la época, pero son de la competencia, no de
 la gestión: quedan fuera de este modelo.
 
+### 3.1 Aparición y difusión de las prácticas (hecho, paso 7)
+
+**En el país** (`src/World/Sport/practiceDiffusion.ts`; corre dentro de `SportState`).
+Cada práctica se difunde entre las instituciones del país como una innovación (modelo
+de Bass): cada año la adopta una fracción `(p + q · parte que ya la tiene) · compuerta`
+de las que no la tienen, con p = 0.01·(0.5 + apertura del país) y q = 0.25. La
+**compuerta** (0–1) dice si la época la permite:
+
+| Práctica | Compuerta |
+|---|---|
+| Profesionalismo | el dinero del deporte: popularidad × ocio (el ingreso por habitante, de 2 a 20) |
+| Preparación física | el profesionalismo del país |
+| Medicina deportiva | el profesionalismo y la salud del país (IDH) |
+| Análisis del rival | el profesionalismo y los medios (tecnología) |
+| Captación | el profesionalismo y el transporte |
+| Mercado entre federaciones | el profesionalismo, el transporte y la apertura del país |
+
+Si la compuerta se cierra (el deporte pierde su dinero, el país se cierra), la práctica
+retrocede un 5 % por año de lo que queda afuera. Además, con la difusión el techo de la
+popularidad sigue a la madurez del deporte (× 0.6 + 0.4·madurez) y a los medios
+(× 0.85 + 0.15·medios): un deporte amateur y sin televisión convoca menos.
+
+**En cada institución con dirigencia** (`src/World/Management/practices.ts`,
+`practiceDecider.ts`, decisor `PRACTICE_DECIDER`). La misma lógica, con su gente:
+- **Adoptar:** cada temporada, con probabilidad (innovación + imitación) × compuerta.
+  La innovación crece con la apertura de quien decide y con la plata de la institución
+  (ingresos relativos a la mediana del país); la imitación crece con lo que ya adoptó el
+  país y con la apertura, y cae con el compromiso (el terco copia tarde).
+- **Pagar:** cada práctica cuesta una parte de los ingresos por temporada (preparación
+  física 3 %, medicina 4 %, análisis 3 %, captación 4 %, mercado internacional 2 %; el
+  profesionalismo se paga con el plantel). Sale del rubro funcionamiento, que tiene
+  además un 10 % fijo. Si no alcanza, no se adopta, y se dejan las que no se pueden
+  pagar (primero las que menos pesan en el deporte).
+- **Repartir el presupuesto según la persona** (`budgetSharesOf`): el plantel apunta a
+  0.6 + 0.25·(compromiso − apertura), y el terco apunta más alto si su institución es
+  más rica que las demás (**los tercos con plata compran de más y no invierten en
+  infraestructura**); la cantera, a 0.2 + 0.1·(paciencia − 0.5); el resto es
+  funcionamiento. Lo que el plantel pide de más sale de la inversión hasta su piso (13 %:
+  el fijo y una práctica barata) y después de la cantera (hasta 10 %).
+- **Efectos:** las instalaciones de entrenamiento del core (0.25 + 0.25 preparación
+  física + 0.15 medicina + 0.1 análisis: 0.75 con las tres); el método de formación de
+  sus chicos (`institutionFormationEra`: el volumen es el del país, el método es el
+  propio); y cuántos candidatos del mercado ve (sin captación, a lo sumo uno por puesto;
+  con mercado internacional, uno más si su alcance es continental o mundial).
+
+El país es el entorno; la institución, una muestra con su gente. Sin dirigencia, la
+institución no tiene prácticas propias (se usa la del país). Al crear la dirigencia,
+arranca con las prácticas que ya tiene más de la mitad del país.
+
+**Medido** (12 semillas, un país desde 2180, sin escenario):
+
+| País | Profesionalismo en 10 % → 90 % del país | Madurez en 2260 | Popularidad 2220 / 2260 / 2300 |
+|---|---|---|---|
+| Por defecto | 2235 → 2254 | 0.55 | 0.05 / 0.12 / 0.31 |
+| Rico y abierto | 2210 → 2226 | 0.86 | |
+| Pobre y cerrado | 2264 → 2280 | 0.02 | |
+
+Un deporte tarda unos veinte años en profesionalizarse y dos o tres décadas en madurar;
+el país pobre y cerrado llega medio siglo después.
+
+En el país por defecto (8 semillas, 20 instituciones, dirigencias abiertas contra tercas):
+- Las **abiertas** adoptan cada práctica 3–7 años antes de que la tenga la mitad del país.
+- Las **tercas** adoptan el profesionalismo unos 6 años después y la preparación física
+  unos 8; medicina, análisis y captación no las adoptan nunca (el funcionamiento solo
+  les paga una práctica barata).
+
+| En 2300 | Plantel | Cantera | Prácticas | Instalaciones |
+|---|---|---|---|---|
+| Abierta | 0.44 | 0.20 | ≈ 6 | 0.75 |
+| Terca | 0.77 | 0.10 | 2 | 0.50 |
+
+**Lo que no sale todavía:** entre una terca rica y una terca pobre no hay diferencia en
+el reparto, porque las dos tocan los pisos (13 % de funcionamiento, 10 % de cantera). La
+terca rica igual gasta más en plantel en valor absoluto (tiene más ingresos), y eso es
+lo que mueve el mercado (§6.1). Los números de costos, compuertas y repartos son de
+diseño: no hay datos con que calibrarlos; se fijaron para que un deporte tarde décadas en
+madurar y para que la personalidad deje una huella visible.
+
 ---
 
 ## 4. Las personas que deciden
@@ -391,7 +469,9 @@ que se repite en las tres semillas.
   modelo y los valores reales, la cantera pesa más (12) porque las rivales también
   eligen entre tres candidatos por puesto y el mercado se vuelve más exigente para todos.
 
-Para que la dirigencia pese, hace falta que decida más cosas (staff, presupuesto,
+**La dirección tiene que pesar mucho** (objetivo explícito): en la gestión y en los
+cuerpos técnicos, una dirigencia hábil tiene que notarse en la tabla, y hoy casi no se
+nota. Para que la dirigencia pese, hace falta que decida más cosas (staff, presupuesto,
 paciencia con el entrenador: etapa 2) y que lo que decide tenga consecuencias más
 largas (mercado real, contratos: etapa 3). Falta medir con economía (el presupuesto en
 el mercado y la cantera) y con la época (un deporte que madura).

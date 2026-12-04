@@ -23,6 +23,9 @@ import {
   runSeasonEconomy, spendingLimit,
 } from "./Management/Economy";
 import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadRenewal";
+import { facilitiesOf } from "./Management/practices";
+import { practiceGate } from "./Sport/practiceDiffusion";
+import { PRACTICES } from "./Sport/SportState";
 
 /**
  * SportWorld — agregado dueño del ESTADO DEL MUNDO de simulación.
@@ -103,6 +106,7 @@ export class SportWorld {
   private _economy: Map<string, IInstitutionEconomyState> = new Map();
   private _economyLog: IEconomyRecord[] = [];
   private _homegrown: Map<string, string> = new Map();
+  private _practices: Map<string, Set<PracticeId>> = new Map();
   private _squadLog: ISquadRenewalRecord[] = [];
   private _squadLevels = { academy: 44, market: 45 };
 
@@ -120,6 +124,9 @@ export class SportWorld {
       w.dismissDirector(inst.id, a.role as DirectorRole));
     // Renovar los planteles de todas las categorías (squadRenewal.ts).
     this.registerManagementAction('renew-squads', (w, inst, a) => applySquadRenewal(w, inst, a));
+    // Adoptar y dejar prácticas (practices.ts).
+    this.registerManagementAction('adopt-practice', (w, inst, a) => w.adoptPractice(inst.id, a.practice as PracticeId));
+    this.registerManagementAction('drop-practice', (w, inst, a) => w.dropPractice(inst.id, a.practice as PracticeId));
     // Y fijar el presupuesto de la temporada siguiente.
     this.registerManagementAction('set-budget', (w, inst, a) =>
       w.setBudget(inst.id, a.total as number, a.shares as Record<BudgetItem, number> | undefined));
@@ -202,6 +209,8 @@ export class SportWorld {
     reputation?: IReputation;
     /** Caja inicial en ingresos por habitante del país (por defecto, 0). */
     cash?: number;
+    /** Prácticas que ya tiene (por defecto, las que tiene la mayoría del deporte en su país). */
+    practices?: PracticeId[];
   }): IInstitutionManagement {
     if (this._management.has(institutionId)) throw new Error(`SportWorld: la institución '${institutionId}' ya tiene dirigencia`);
     const polity = opts.polityId ? this._polities.get(opts.polityId) : undefined;
@@ -219,6 +228,10 @@ export class SportWorld {
     };
     this._management.set(institutionId, m);
     this.startTenure(institutionId, 'president', opts.president);
+    const inst = this._institutions.get(institutionId);
+    const state = opts.polityId && inst ? this.getSportState(opts.polityId, inst.sport) : undefined;
+    this._practices.set(institutionId, new Set(opts.practices ?? (state ? PRACTICES.filter((p) => state.adoption(p) >= 0.5) : [])));
+    this.applyFacilities(institutionId);
     this.applyInformationAccess(institutionId);
     return m;
   }
@@ -372,6 +385,53 @@ export class SportWorld {
   /** Lo que dejó cada renovación de planteles. */
   get squadLog(): readonly ISquadRenewalRecord[] { return this._squadLog; }
   recordSquadRenewal(r: ISquadRenewalRecord): void { this._squadLog.push(r); }
+
+  // ==========================================================================
+  // Prácticas de las instituciones (practices.ts)
+  // ==========================================================================
+
+  /** Las prácticas de una institución con dirigencia. */
+  practicesOf(institutionId: string): ReadonlySet<PracticeId> {
+    return this._practices.get(institutionId) ?? new Set();
+  }
+  hasPractice(institutionId: string, p: PracticeId): boolean { return this.practicesOf(institutionId).has(p); }
+
+  /**
+   * La compuerta de la época para que la institución adopte la práctica (0–1): la del
+   * país, con el profesionalismo propio (si lo tiene) en lugar del del país.
+   */
+  practiceGateFor(institutionId: string, p: PracticeId): number {
+    const m = this._management.get(institutionId);
+    const inst = this._institutions.get(institutionId);
+    if (!m?.polityId || !inst) return 1;
+    const polity = this._polities.get(m.polityId)!;
+    const st = this.getSportState(m.polityId, inst.sport);
+    const ind = polity.history.at(-1);
+    if (!st || !ind) return 1;
+    const adoption = Object.fromEntries(PRACTICES.map((x) => [x, st.adoption(x)])) as Record<PracticeId, number>;
+    if (this.hasPractice(institutionId, 'professionalism')) adoption.professionalism = 1;
+    return this.isPracticeAllowed(institutionId, p) ? practiceGate(p, ind, st.popularity, adoption) : 0;
+  }
+
+  adoptPractice(institutionId: string, p: PracticeId): void {
+    const set = this._practices.get(institutionId);
+    if (!set) throw new Error(`SportWorld.adoptPractice: '${institutionId}' no tiene dirigencia`);
+    if (!(this.practiceGateFor(institutionId, p) > 0)) throw new Error(`SportWorld.adoptPractice: la época no permite '${p}' en '${institutionId}'`);
+    set.add(p);
+    this.applyFacilities(institutionId);
+  }
+
+  dropPractice(institutionId: string, p: PracticeId): void {
+    this._practices.get(institutionId)?.delete(p);
+    this.applyFacilities(institutionId);
+  }
+
+  /** Las instalaciones de la institución salen de sus prácticas. */
+  private applyFacilities(institutionId: string): void {
+    const inst = this._institutions.get(institutionId);
+    const set = this._practices.get(institutionId);
+    if (inst && set) inst.setTrainingFacilities(facilitiesOf((p) => set.has(p)));
+  }
 
   /** ¿La institución puede tener director deportivo? Solo si su deporte ya es profesional en su país. */
   canHaveSportingDirector(institutionId: string): boolean {
