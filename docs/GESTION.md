@@ -469,8 +469,11 @@ duda) y la actualiza al cerrar la temporada, como un filtro bayesiano:
   formativas se miran poco: 0.5 la reserva, 0.25 las demás) y en lo técnico (lo físico
   0.75; lo cognitivo y lo psicológico 0.35). Un titular de la primera se ve con el doble de
   precisión que una estimación suelta; sin minutos, con 0.3.
-- **Entre temporadas** el jugador cambia y la duda crece (desvío 5 hasta los 21 años, 3
-  hasta los 25, 2 después); lo que se creía no se mueve solo.
+- **Entre temporadas** el jugador cambia: lo que se creía se corre por lo que cambia en
+  promedio uno de su edad (lo que se sabe del deporte: `DevelopmentTable`, que se aprende de
+  lo que cambiaron de verdad los jugadores de las instituciones con dirigencia, por edad y
+  capacidad, con media móvil), y la duda crece (desvío 5 hasta los 21 años, 3 hasta los 25,
+  2 después: el que crece se aparta más del promedio).
 - **Sesgos al leer:** halo (si a la primera le fue mejor que lo esperado, los que jugaron
   parecen mejores: 4 puntos por unidad de sorpresa, la mitad con evaluación 100);
   autoservicio (los que fichó quien decide: hasta 3 puntos, con su compromiso);
@@ -479,24 +482,27 @@ duda) y la actualiza al cerrar la temporada, como un filtro bayesiano:
 - **El fichaje** llega con lo que se estimó al ficharlo (con el sesgo del ganador) y su duda.
 - La expectativa de la temporada usa lo que se cree de los propios.
 
-**Medido** (como en §6.2: handball, 3 semillas, temporadas 11–30; antes → ahora):
+**Medido** (como en §6.2: handball, 3 semillas, temporadas 11–30). Sin creencias; con
+creencias que no esperan la mejora por edad; con la mejora esperada (la versión actual):
 
 | Quien decide | Puntos | Fichajes por temporada | Debuts de la casa | Edad media de la primera |
 |---|---|---|---|---|
-| Valores reales | 65 % → 65 % | 0.7 → 0.7 | 1.1 → 1.2 | 28.9 → 28.9 |
-| Hábil | 59 % → 60 % | 2.2 → 2.2 | 1.3 → 1.0 | 29.6 → 30.1 |
-| Terca | 57 % → 59 % | 0.5 → 0.8 | 3.0 → 1.9 | 28.5 → 30.2 |
-| Realista | 53 % → 56 % | 3.5 → 3.0 | 2.0 → 1.4 | 28.9 → 29.5 |
-| Impaciente | 44 % → 45 % | 5.2 → 4.8 | 1.6 → 1.1 | 28.5 → 29.0 |
+| Valores reales | 65 / 65 / 65 % | 0.7 / 0.7 / 0.7 | 1.1 / 1.2 / 1.1 | 28.9 / 28.9 / 28.9 |
+| Hábil | 59 / 60 / 59 % | 2.2 / 2.2 / 2.2 | 1.3 / 1.0 / 1.2 | 29.6 / 30.1 / 29.4 |
+| Terca | 57 / 59 / 57 % | 0.5 / 0.8 / 0.4 | 3.0 / 1.9 / 2.0 | 28.5 / 30.2 / 29.4 |
+| Realista | 53 / 56 / 56 % | 3.5 / 3.0 / 3.0 | 2.0 / 1.4 / 1.1 | 28.9 / 29.5 / 29.2 |
+| Impaciente | 44 / 45 / 49 % | 5.2 / 4.8 / 4.5 | 1.6 / 1.1 / 0.9 | 28.5 / 29.0 / 28.9 |
 
-- Recordar ayuda a quien estima con ruido: la realista gana 3–4 puntos y rota algo menos.
-  La hábil casi no cambia (ya estimaba bien).
-- **Efecto no buscado:** debutan menos juveniles y la primera envejece (medio año a año y
-  medio). Lo que se cree no sigue la mejora del que crece, y en la simulación de club las
-  formativas no juegan partidos (sin minutos, se las ve poco). Falta que quien decide
-  espere la mejora por edad (y que las formativas jueguen, en el mundo completo).
-- La hábil supera a la terca en dos de tres semillas (64–63, 72–68; 43–45): igual que
-  antes, la diferencia es chica.
+- Recordar ayuda a quien estima con ruido: la realista gana 3 puntos y la impaciente 5, y
+  rotan menos. La hábil no cambia (ya estimaba bien).
+- Sin esperar la mejora por edad, la primera envejecía (hasta 1.7 años) y debutaban menos
+  juveniles: al que crece se lo subestimaba. Con la mejora esperada, la edad vuelve casi a
+  la de antes (+0.3 a +0.9). Los debuts se recuperan poco: en la simulación de club las
+  formativas no juegan partidos, así que a los juveniles se los ve poco (solo el cuerpo
+  técnico y una mirada sin minutos); en el mundo completo jugarán sus ligas.
+- La hábil supera a la terca en una semilla de tres y empata en dos (65–59, 68–68, 45–45):
+  la diferencia entre las dos sigue siendo chica, y la variación entre semillas es mayor
+  que la diferencia entre dirigencias.
 - Falta la visibilidad por puesto (el goleador se ve más que el defensor), que necesita
   del deporte qué capacidades se lucen en cada puesto.
 

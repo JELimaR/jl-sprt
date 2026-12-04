@@ -257,9 +257,10 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
     si el lugar nuevo es claramente mejor que el que tiene. El que se va abre una vacante,
     que su institución cubre en la misma ronda de decisiones. Así los buenos suben solos.
   - Referencia: permanencia media de los entrenadores en las ligas reales.
-- **Paso 2b, hecho: observar el rendimiento (con sesgos)** (`GESTION.md` §6.3). Medido: la
-  realista gana 3–4 puntos, la hábil casi nada; debutan menos juveniles (lo que se cree no
-  sigue la mejora por edad). Falta: esperar la mejora por edad y la visibilidad por puesto.
+- **Paso 2b, hecho: observar el rendimiento (con sesgos)** (`GESTION.md` §6.3). Lo que se cree
+  sigue la mejora típica de la edad (aprendida de los jugadores del mundo). Medido: la
+  realista gana 3 puntos y la impaciente 5; la hábil, nada. Falta: la visibilidad por puesto,
+  y que las formativas jueguen partidos en la simulación de club (sin minutos se las ve poco).
   Los minutos salieron de lo que ya registran los motores (sin cambios en jl-sprt-match).
   Lo que se diseñó: Hoy los jugadores se estiman desde sus
   capacidades con un ruido nuevo cada temporada, sin memoria ni relación con lo que se ve
