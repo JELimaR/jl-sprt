@@ -290,8 +290,8 @@ La diferencia se repite en las tres semillas (1.0–1.6 puntos de nivel). La fam
 maldición del ganador: entre muchos candidatos, el que más luce suele ser el que tiene más
 fama, no el que más vale; se ficha más y la cantera (que la prensa no ve) juega menos.
 Con un susceptible al extremo, el efecto es comparable al de decidir con estimaciones en
-lugar de con los valores reales (§8.1); la mayoría de las personas (susceptibilidad
-cerca de 0.5) pierde la mitad. La impaciencia bajo presión suma poco encima. Los números
+lugar de con los valores reales (§8.1). Con susceptibilidad intermedia (la mayoría de
+las personas, cerca de 0.5) el sesgo es la mitad; cuánto cuesta en la tabla no se midió. La impaciencia bajo presión suma poco encima. Los números
 son de diseño: no hay datos con que calibrarlos.
 
 ---
