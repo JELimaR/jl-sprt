@@ -342,6 +342,10 @@ Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la
   pareció). Hoy el mercado se genera y nadie más valora a los candidatos; con el mercado
   entre instituciones (etapa 3), evaluar bien tiene que servir para aprovechar los errores
   de los demás (comprar al que otros subvaloran, vender al que sobrevaloran). Medirlo ahí.
+- *Evaluación centralizada* (`GESTION.md` §5.2): hechos el directivo y la prensa; falta el
+  entrenador como evaluador (hoy, el del core es una fuente), los niveles de detalle
+  (encaje con el entrenador, química, potencial, rivales), la fama de los entrenadores
+  (todavía un sorteo) y llevar la clase al core cuando esté probada.
 - *Gobierno:* las dirigencias no cambian nunca (sección siguiente); el liderazgo de quien
   decide todavía no pesa en nada.
 

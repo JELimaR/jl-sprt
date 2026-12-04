@@ -22,8 +22,10 @@ import {
   BUDGET_ITEMS, BudgetItem, DEFAULT_BUDGET_SHARES, IEconomyEntry, IEconomyRecord, IInstitutionEconomyState, IReputation,
   attraction, runSeasonEconomy, spendingLimit,
 } from "./Management/Economy";
-import { applySquadRenewal, matchMinutesOf, observeInstitutionPlayers, type ISquadRenewalRecord } from "./Management/squadRenewal";
+import { applySquadRenewal, matchMinutesOf, observeInstitutionPlayers, observePressPlayers, type ISquadRenewalRecord } from "./Management/squadRenewal";
 import { DevelopmentTable, type IPlayerBelief } from "./Management/PlayerBeliefs";
+import { Press, hypeOf, pressHearsay, pressProfile } from "./Evaluation/Press";
+import type { IClubPlayer, IClubSport } from "jl-sprt-match";
 import { HELPERS, assistantLevel, drawHelperLevel, helperCapacities, institutionHelperKinds, type HelperKind, type IHelper } from "./Management/Helpers";
 import { levelFromSpending } from "./Management/Squads";
 import { standardStaffMember } from "jl-sprt-core";
@@ -133,6 +135,7 @@ export class SportWorld {
   private _capacitiesAtOpen: Map<string, { age: number; caps: Record<string, number> }> = new Map();
   private _development: Map<string, DevelopmentTable> = new Map();
   private _helpers: Map<string, IHelper> = new Map();
+  private _press: Map<string, { press: Press; beliefs: Map<string, IPlayerBelief> }> = new Map();
   private _helperLog: IHelper[] = [];
   private _squadLevels = { academy: 44, market: 45 };
 
@@ -804,6 +807,9 @@ export class SportWorld {
 
   /** Al cerrar: cada institución con dirigencia actualiza lo que cree de los suyos con lo que vio. */
   private observePlayers(results: Map<string, number>): void {
+    for (const { beliefs } of this._press.values()) {
+      for (const [id, b] of beliefs) if (b.season < this._currentSeason - 3) beliefs.delete(id);
+    }
     const random = this._random.fork(`observe-${this._currentSeason}`);
     // Lo que se sabe del deporte: cuánto cambiaron en la temporada los jugadores de cada edad.
     for (const id of this._management.keys()) {
@@ -825,6 +831,12 @@ export class SportWorld {
       const expected = this._expectations.get(id), perf = results.get(id);
       const surprise = expected !== undefined && perf !== undefined ? perf - expected : undefined;
       observeInstitutionPlayers(this, id, random.fork(id), this._minutesAtOpen, surprise, this._development.get(this._institutions.get(id)?.sport ?? ''));
+      // La prensa del país también los ve jugar (y olvida a los que no ve hace tres temporadas).
+      const polityId = this._management.get(id)?.polityId;
+      if (polityId) {
+        this.pressOf(polityId);
+        observePressPlayers(this, id, this._press.get(polityId)!.press, this._press.get(polityId)!.beliefs, random.fork(`press-${id}`), this._minutesAtOpen, surprise);
+      }
     }
   }
 
@@ -888,6 +900,26 @@ export class SportWorld {
   }
   /** La fama de un jugador en la prensa esa temporada (en desvíos; la misma para todos). */
   playerHype(playerId: string, season: number): number { return playerHype(this._seed, playerId, season); }
+
+  /** La prensa de un país (un evaluador con su memoria; Evaluation/Press.ts). */
+  pressOf(polityId: string): { press: Press; beliefs: ReadonlyMap<string, IPlayerBelief> } {
+    let x = this._press.get(polityId);
+    if (!x) this._press.set(polityId, (x = { press: new Press(pressProfile(this._seed, polityId)), beliefs: new Map() }));
+    return x;
+  }
+
+  /**
+   * La fama de un jugador en la prensa de un país (en unidades de fama): lo que la prensa
+   * dice de más. Al que no vio jugar, lo conoce de oídas. Sin país, un sorteo (como antes).
+   */
+  pressHype(polityId: string | undefined, S: IClubSport, p: IClubPlayer, season: number): number {
+    if (!polityId) return this.playerHype(p.id, season);
+    const { press, beliefs } = this.pressOf(polityId);
+    const b = beliefs.get(p.id);
+    if (b) return hypeOf(b.mean.overall, S, p);
+    const age = p.ageAt(JDateTime.createFromHalfWeekOfYearAndYear(1 as TypeHalfWeekOfYear, season, 'middle')) ?? 26;
+    return hypeOf(pressHearsay(press, S, p, age, createRandomSource(`${this._seed}/hearsay/${polityId}/${p.id}/${season}`).next), S, p);
+  }
 
   /** Resultado de la temporada: el de las federaciones, o el informado. */
   private seasonResults(): Map<string, number> {

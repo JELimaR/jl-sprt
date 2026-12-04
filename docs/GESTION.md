@@ -310,8 +310,17 @@ se combina con lo que le dicen otros (el cuerpo técnico, la prensa) según cuá
   persona: lo que aprende queda en ella); la mirada suelta, la combinación con el cuerpo
   técnico, la memoria, los medios y el aprendizaje de los sesgos pasan por la clase. Se
   comprobó que la simulación da exactamente lo mismo que antes.
-- **Sigue:** el periodista (de su mirada sale la fama, que hoy es un sorteo) y los niveles
-  de detalle (encaje con el entrenador, química).
+- **Hecho (paso 2): la prensa** (`src/World/Evaluation/Press.ts`). Cada país tiene su
+  prensa: un evaluador que solo ve los partidos de la primera y la reserva y le pone a cada
+  jugador una nota global (lo técnico pesa más; lo cognitivo y lo psicológico, poco). Sus
+  sesgos: sobrevalora al joven (0.3 puntos por año debajo de los 26), el doble de halo que
+  quien decide (al equipo al que le va bien, todos parecen mejores), recencia alta (0.8) y
+  un relato que cuesta cambiar (terquedad 0.6). Al que no vio jugar lo conoce de oídas y
+  dice poco de él. **La fama** de un jugador es su nota menos lo que vale (4 puntos por
+  unidad): ya no es un sorteo, y quien decide la suma según su susceptibilidad como antes
+  (§5.1). Los entrenadores siguen con el sorteo.
+- **Sigue:** los niveles de detalle (encaje con el entrenador, química) y el entrenador como
+  evaluador (hoy, el del core es una fuente).
 
 ## 6. Decisiones y cuándo se toman
 

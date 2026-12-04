@@ -97,7 +97,7 @@ export function estimatedSeniorStrength(
   const pressure = ownInstitutionId ? world.pressureFor(ownInstitutionId) : 0;
   let total = 0;
   for (const p of members) {
-    const hype = mediaBias(d, { media, pressure, visibility: 1, hype: world.playerHype(p.id, season), family: 'physical' });
+    const hype = mediaBias(d, { media, pressure, visibility: 1, hype: world.pressHype(world.getInstitutionManagement(ownInstitutionId ?? institutionId)?.polityId, S, p, season), family: 'physical' });
     const origin = institutionId === ownInstitutionId && world.homegrownOf(p.id) === institutionId ? d.judgment.originBias : 0;
     // Los suyos, como cree que son (con sus sesgos de lectura); los de afuera, por lo que se ve.
     const b = institutionId === ownInstitutionId ? world.playerBelief(institutionId, p.id) : undefined;

@@ -5,10 +5,11 @@ import { directorEvaluator } from "../Evaluation/Evaluator";
 /**
  * Los medios y el ambiente (docs/GESTION.md §5.1).
  *
- * - **Los medios destacan jugadores.** Cada jugador tiene una fama (un relato de la prensa,
- *   en desvíos: una parte que lo acompaña toda la carrera y otra de cada temporada). La
- *   fama NO sigue a lo que el jugador vale: lo que se sabe de verdad ya está en lo que se
- *   estima; la fama es lo que la prensa agrega. Quien decide la suma a lo que estima, según
+ * - **Los medios destacan jugadores.** La fama de un jugador es lo que la prensa de su
+ *   país dice de más o de menos (Evaluation/Press.ts: su nota menos lo que vale): sale de
+ *   lo que la prensa ve jugar, con sus sesgos (lo vistoso, lo joven, el resultado, la
+ *   racha). Sin país, un sorteo (`playerHype`: una parte de toda la carrera y otra de cada
+ *   temporada); los entrenadores, todavía con el sorteo. Quien decide la suma a lo que estima, según
  *   lo susceptible que sea (juicio `mediaSusceptibility`), con un peso que crece con la
  *   tecnología de medios del país (radio 0.25, televisión 0.5, video 0.75, internet 1), con
  *   lo visible que es el jugador (la primera, toda; la reserva, poco; las formativas, casi

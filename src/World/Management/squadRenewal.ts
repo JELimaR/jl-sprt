@@ -10,7 +10,8 @@ import { sportingDecisionMaker, type PlayerFamily } from "./Directors";
 import { directorEvaluator, type Evaluator } from "../Evaluation/Evaluator";
 import { MEDIA_VISIBILITY, signingBiasOf } from "./mediaAmbience";
 import { contractWeightOf, offeredContractLength, playerSalary } from "./PlayerContracts";
-import { beliefFromSigning, type DevelopmentTable } from "./PlayerBeliefs";
+import { beliefFromSigning, type DevelopmentTable, type IPlayerBelief } from "./PlayerBeliefs";
+import { pressUpdate, type Press } from "../Evaluation/Press";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
 import { estimatedView, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
@@ -167,7 +168,7 @@ export function proposeSquadRenewal(
   const media = world.mediaLevelFor(institutionId);
   const pressure = world.pressureFor(institutionId);
   const withMedia = (estimate: Record<string, number>, p: IClubPlayer, visibility: number) =>
-    addMediaBias(ev, estimate, familyOf, { media, pressure, visibility, hype: world.playerHype(p.id, season) });
+    addMediaBias(ev, estimate, familyOf, { media, pressure, visibility, hype: world.pressHype(m.polityId, S, p, season) });
 
   // Lo que cree de los suyos (lo que vio, temporada a temporada: PlayerBeliefs.ts); sin
   // creencia (todavía no los vio jugar una temporada), una estimación de una vez.
@@ -377,6 +378,34 @@ export function observeInstitutionPlayers(
         coach: coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined,
         teamSurprise, signedByDecider: prior?.signedBy === d.id,
       }, season, familyOf, random.fork(`see-${p.id}`).next));
+    }
+  }
+}
+
+/**
+ * Al cerrar la temporada, lo que la prensa del país ve de los jugadores de la primera y la
+ * reserva de una institución (Press.ts): una nota global, con su memoria.
+ */
+export function observePressPlayers(
+  world: SportWorld, institutionId: string, press: Press, beliefs: Map<string, IPlayerBelief>, random: IRandomSource,
+  minutesAtOpen: ReadonlyMap<string, number>, teamSurprise?: number,
+): void {
+  const inst = world.getInstitution(institutionId);
+  const S = inst ? CLUB_SPORTS[inst.sport as keyof typeof CLUB_SPORTS] : undefined;
+  if (!inst || !S) return;
+  const season = world.currentSeason;
+  const end = seasonStart(season + 1);
+  for (const c of inst.categories) {
+    if (c !== 'S' && c !== 'S23') continue;
+    const team = teamOf(inst, c);
+    if (!team) continue;
+    const members = team.squad.members;
+    const played = new Map(members.map((p) => [p.id, Math.max(0, matchMinutesOf(p) - (minutesAtOpen.get(p.id) ?? matchMinutesOf(p)))]));
+    const most = Math.max(0, ...played.values());
+    for (const p of members) {
+      beliefs.set(p.id, pressUpdate(press, beliefs.get(p.id), S, p, {
+        age: p.ageAt(end) ?? (c === 'S' ? 26 : 21), category: c, minutesShare: most > 0 ? played.get(p.id)! / most : 0, teamSurprise,
+      }, season, random.fork(`press-${p.id}`).next));
     }
   }
 }
