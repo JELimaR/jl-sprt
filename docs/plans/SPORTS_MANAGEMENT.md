@@ -74,6 +74,13 @@ deciden, la información, las decisiones de cada momento, la economía y la vali
 Quedan preguntas abiertas en su §9 (ritmo de la época, estado inicial, registro de
 personas, qué ve la app).
 
+**Etapa 0.5 — Mundo exterior (`docs/MUNDO_EXTERIOR.md`). Base hecha.** País (polity)
+con economía, desigualdad, IDH, estabilidad social, demografía por municipio (transición,
+migración interna con centralización o descentralización, migración internacional) y
+eventos bisagra que cambian las tendencias. El primer país, desde un CSV de municipios.
+Falta: varios países, niveles administrativos, estructura de edades y conectarlo a
+`SportWorld` (paso anual al cerrar la temporada) para que la gestión lo lea.
+
 **Etapa 1 — Personas que deciden, época y planteles de la institución.**
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.

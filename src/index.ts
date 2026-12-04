@@ -88,6 +88,12 @@ export type {
 export { SportAPIController } from './JSportModule/SportAPI';
 export type { ISportFactory, IEntityController, IElementController, ISportAPIController, IPaginationData, ITeamEntityDTO } from './JSportModule/apiInterfaces';
 export { SportServerAPI } from './JSportServerModule';
+
+// País (polity) como proceso externo: economía, demografía y eventos bisagra.
+export { Polity, backcastMunicipalities, parseMunicipalitiesCsv, DEFAULT_REGIME } from './World/Polity/Polity';
+export type { IMunicipalityRecord, IMunicipality, IPolityIndicators, IPolityEventRecord, IPolityOptions } from './World/Polity/Polity';
+export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
+export type { IPolityRegime, IHingeEventType, IHingeEffect } from './World/Polity/hingeEvents';
 // ElementController DTOs (contrato de la API de simulaciones de torneo).
 export type {
   IDateTimeDTO,
