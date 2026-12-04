@@ -40,7 +40,7 @@ La época no es un año del calendario real: es el **estado de desarrollo de cad
 en el mundo. Cada deporte tiene el suyo y avanza a su ritmo; en el mismo año uno puede
 estar maduro y otro recién nacido.
 
-**Estado del deporte (por deporte, en la federación o el mundo):**
+**Estado del deporte (por deporte y por país; `SportState`):**
 - **Popularidad:** cuánta gente lo sigue y lo juega. Mueve la masa social, el dinero y la
   cantidad de chicos que llegan a las escuelas.
 - **Prácticas disponibles:** lo que se conoce y existe. La lista es genérica y cada

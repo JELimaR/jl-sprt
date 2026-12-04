@@ -11,6 +11,7 @@ import { teamsAssign } from "../Tournament/teamsAssign";
 import { AdvanceAll } from "../Tournament/Advance";
 import { ProfilesFactory } from "jl-sprt-match";
 import { Polity } from "./Polity/Polity";
+import { SportState } from "./Sport/SportState";
 import {
   IInstitutionDecider, IManagementAction, IManagementRecord, ManagementActionHandler,
   PASSIVE_DECIDER, SeasonPhase,
@@ -83,6 +84,7 @@ export class SportWorld {
 
   // Mundo exterior (países) y gestión entre temporadas.
   private _polities: Map<string, Polity> = new Map();
+  private _sportStates: Map<string, SportState> = new Map();
   private _phase: SeasonPhase = 'in-season';
   private _defaultDecider: IInstitutionDecider = PASSIVE_DECIDER;
   private _deciders: Map<string, IInstitutionDecider> = new Map();
@@ -129,6 +131,16 @@ export class SportWorld {
   addPolity(p: Polity): boolean { return this.addUnique(this._polities, p.id, p); }
   getPolities(): Polity[] { return [...this._polities.values()]; }
   getPolity(id: string): Polity | undefined { return this._polities.get(id); }
+
+  /** Estado de un deporte en un país (su época). El país tiene que estar en el mundo. */
+  addSportState(st: SportState): boolean {
+    if (!this._polities.has(st.polityId)) throw new Error(`SportWorld.addSportState: no existe el país '${st.polityId}'`);
+    return this.addUnique(this._sportStates, st.key, st);
+  }
+  getSportState(polityId: string, sport: string): SportState | undefined {
+    return this._sportStates.get(SportState.key(polityId, sport));
+  }
+  getSportStates(): SportState[] { return [...this._sportStates.values()]; }
 
   // ==========================================================================
   // Gestión: decisores y acciones
@@ -227,7 +239,7 @@ export class SportWorld {
    *     (Tournament.getRelativeRank no persiste por sí solo).
    *  2. Por cada federación: `updateRankings` (ascensos/descensos). El historial por
    *     temporada ya lo mantiene el RankingStore (metadata.season).
-   *  3. Cada país avanza hasta el año N.
+   *  3. Cada país avanza hasta el año N, y con él el estado de sus deportes.
    *
    * Alcance: nivel FEDERACIÓN con clubes. Precondición: la temporada N ya se corrió.
    */
@@ -241,7 +253,10 @@ export class SportWorld {
       fed.updateRankings(this._rankings);
     });
     this._polities.forEach((p) => {
-      if (p.year < this._currentSeason) p.runUntil(this._currentSeason);
+      if (p.year >= this._currentSeason) return;
+      const years = p.runUntil(this._currentSeason);
+      const states = this.getSportStates().filter((st) => st.polityId === p.id);
+      for (const ind of years) states.forEach((st) => st.step(ind));
     });
     this._phase = 'closed';
   }

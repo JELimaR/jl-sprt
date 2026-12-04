@@ -89,6 +89,14 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   `managementLog`) y `openNextSeason`. Las fases se validan. Por defecto el decisor es
   pasivo, así que nada cambia para quien usa `closeSeason`. Código:
   `src/World/Management/SeasonDecision.ts`.
+- **Paso 2, hecho: estado del deporte por país** (`src/World/Sport/SportState.ts`).
+  Popularidad logística hacia un techo = atractivo del deporte × ocio (ingreso) ×
+  ciudad, más lenta con poca estabilidad; baja si el techo baja. Seis prácticas
+  genéricas con la parte de las instituciones del país que adoptó cada una y una
+  madurez pesada por deporte. Avanza con el país al cerrar la temporada. Con el primer
+  país desde 1900 (atractivo 0.3, popularidad inicial 0.02), llega a la mitad del techo
+  hacia 1940–1950 y a casi todo hacia 1990–2000 en las cuatro semillas medidas. El perfil
+  por deporte hoy es uno por defecto en jl-sprt; los de cada deporte van en match.
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

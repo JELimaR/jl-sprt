@@ -1,0 +1,88 @@
+import { describe, it, expect } from "vitest";
+import { SportState, PRACTICES, defaultSportEraProfile } from "../SportState";
+import { IPolityIndicators, Polity, DEFAULT_REGIME } from "../../Polity/Polity";
+import { SportWorld } from "../../SportWorld";
+
+const indicators = (over: Partial<IPolityIndicators> = {}): IPolityIndicators => ({
+  year: 2000, population: 1e6, urbanShare: 0.8, primacy: 0.2, incomePerCapita: 20, growth: 0.02,
+  gini: 0.4, hdi: 0.8, stability: 0.7, birthRate: 0.015, deathRate: 0.008, netMigrationRate: 0,
+  regime: { ...DEFAULT_REGIME }, ...over,
+});
+
+describe("SportState", () => {
+  it("la popularidad crece de forma logística hacia el techo y tarda décadas", () => {
+    const st = new SportState({ polityId: "p", sport: "x", popularity: 0.02 });
+    const ind = indicators();
+    const series: number[] = [];
+    for (let y = 0; y < 80; y++) series.push(st.step({ ...ind, year: 2000 + y }).popularity);
+    const ceiling = st.ceilingFor(ind);
+    expect(series.every((p, i) => i === 0 || p >= series[i - 1])).toBe(true);
+    expect(series[9]).toBeLessThan(ceiling / 2);
+    expect(series[79]).toBeGreaterThan(ceiling * 0.95);
+    expect(series[79]).toBeLessThanOrEqual(ceiling + 1e-12);
+  });
+
+  it("el techo sube con el ingreso y la ciudad, y con el atractivo del deporte", () => {
+    const st = new SportState({ polityId: "p", sport: "x" });
+    const rich = st.ceilingFor(indicators());
+    expect(st.ceilingFor(indicators({ incomePerCapita: 3 }))).toBeLessThan(rich);
+    expect(st.ceilingFor(indicators({ urbanShare: 0.3 }))).toBeLessThan(rich);
+    const appealing = new SportState({ polityId: "p", sport: "y", profile: { ...defaultSportEraProfile("y"), appeal: 0.6 } });
+    expect(appealing.ceilingFor(indicators())).toBeCloseTo(2 * rich, 12);
+  });
+
+  it("si el techo baja, la popularidad baja", () => {
+    const st = new SportState({ polityId: "p", sport: "x", popularity: 0.25 });
+    st.step(indicators({ incomePerCapita: 2.5, urbanShare: 0.3 }));
+    expect(st.popularity).toBeLessThan(0.25);
+  });
+
+  it("con poca estabilidad crece más lento", () => {
+    const a = new SportState({ polityId: "p", sport: "x", popularity: 0.02 });
+    const b = new SportState({ polityId: "p", sport: "x", popularity: 0.02 });
+    a.step(indicators({ stability: 0.8 }));
+    b.step(indicators({ stability: 0.1 }));
+    expect(b.popularity).toBeLessThan(a.popularity);
+  });
+
+  it("prácticas: adopción, disponibilidad y madurez pesada por el deporte", () => {
+    const weights = Object.fromEntries(PRACTICES.map((p) => [p, 0])) as Record<(typeof PRACTICES)[number], number>;
+    weights["physical-preparation"] = 1;
+    weights["scouting"] = 3;
+    const st = new SportState({
+      polityId: "p", sport: "x",
+      profile: { sport: "x", appeal: 0.3, practiceWeights: weights },
+      adoption: { "physical-preparation": 0.4 },
+    });
+    expect(st.isAvailable("physical-preparation")).toBe(true);
+    expect(st.isAvailable("scouting")).toBe(false);
+    expect(st.maturity()).toBeCloseTo(0.4 / 4, 12);
+    st.setAdoption("scouting", 2);
+    expect(st.adoption("scouting")).toBe(1);
+    expect(st.maturity()).toBeCloseTo((0.4 + 3) / 4, 12);
+  });
+});
+
+describe("SportWorld con países y deportes", () => {
+  const records = [
+    { name: "A", population: 50_000, areaKm2: 100, agglomeration: "A" },
+    { name: "B", population: 5_000, areaKm2: 900 },
+  ];
+
+  it("el estado de un deporte necesita su país", () => {
+    const world = SportWorld.createFromYear(1950, 1);
+    expect(() => world.addSportState(new SportState({ polityId: "P", sport: "x" }))).toThrow(/no existe el país/);
+  });
+
+  it("al cerrar la temporada, el deporte avanza un año por cada año del país", () => {
+    const world = SportWorld.createFromYear(1950, 1);
+    world.addPolity(new Polity(records, { id: "P", name: "P", seed: 1, startYear: 1947 }));
+    const st = new SportState({ polityId: "P", sport: "x", popularity: 0.01 });
+    world.addSportState(st);
+    world.closeSeason();
+    expect(st.history.map((r) => r.year)).toEqual([1948, 1949, 1950]);
+    expect(world.getSportState("P", "x")).toBe(st);
+    world.closeSeason();
+    expect(st.history.map((r) => r.year)).toEqual([1948, 1949, 1950, 1951]);
+  });
+});

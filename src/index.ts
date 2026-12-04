@@ -94,6 +94,10 @@ export { Polity, backcastMunicipalities, parseMunicipalitiesCsv, DEFAULT_REGIME 
 export type { IMunicipalityRecord, IMunicipality, IPolityIndicators, IPolityEventRecord, IPolityOptions } from './World/Polity/Polity';
 export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
 
+// Estado de cada deporte en cada país (su época).
+export { SportState, PRACTICES, defaultSportEraProfile } from './World/Sport/SportState';
+export type { PracticeId, ISportEraProfile, ISportStateOptions, ISportStateRecord } from './World/Sport/SportState';
+
 // Gestión entre temporadas: decisores y acciones.
 export { PASSIVE_DECIDER } from './World/Management/SeasonDecision';
 export type { IManagementAction, IInstitutionSeasonContext, IInstitutionDecider, ManagementActionHandler, IManagementRecord, SeasonPhase } from './World/Management/SeasonDecision';
