@@ -225,8 +225,13 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
 - **Paso 2: evaluación y despido.** Una expectativa de la temporada (lo que se estimaba del
   plantel), el resultado contra ella con la memoria de quien decide (`recency`), la
   paciencia y la presión del ambiente; despedir antes de que venza el contrato, también
-  dentro de la temporada. Referencia: permanencia media de los entrenadores en las ligas
-  reales.
+  dentro de la temporada. La paciencia con el staff es de cada persona (un presidente la
+  tiene más que otro) y **depende de si hay un proyecto**: con un plan de desarrollo
+  declarado (formar, ascender en tres años), los malos resultados de corto plazo pesan
+  menos mientras el proyecto avance; sin proyecto, cada temporada se juzga sola. En este
+  paso entra una versión mínima del proyecto (un horizonte y un objetivo por institución,
+  que fija quien decide); la etapa 6 lo completa. Referencia: permanencia media de los
+  entrenadores en las ligas reales.
 - **Paso 3: ayudantes.** Preparador físico, analista y asistente por categoría, según las
   prácticas de la institución (preparación física, análisis del rival) y el rubro
   funcionamiento.
@@ -253,6 +258,18 @@ duración de las lesiones) y con inversión y mantenimiento que pagan con el pre
 ascender, mantenerse, formar), estilo de la institución (`coordination`: la cantera juega
 como la primera y el entrenador se elige por estilo), evaluación de la gestión y del
 director (que también puede ser reemplazado).
+
+**Pendiente: gobierno de las instituciones (dirigencias más o menos permanentes).** Hoy la
+dirigencia no cambia nunca. Las instituciones tienen distintos modelos:
+- **Club de socios:** elecciones cada pocos años; los socios votan con los resultados, el
+  ambiente y la economía; una lista nueva trae otra gente (otra personalidad, otro
+  proyecto), y el miedo a perder la elección acorta la paciencia antes de votar.
+- **Empresa / dueño:** la dirigencia dura lo que quiera el dueño; cambia con una venta o una
+  sucesión; más paciencia con el proyecto, menos con las pérdidas.
+- **Otros** (estatales, de una comunidad o una empresa madre) según la época y el país.
+El modelo depende del país y de la época (el profesionalismo empuja a las empresas). Con
+esto llegan el retiro y el mercado de dirigentes (pendientes del paso 4 de la etapa 1).
+Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la etapa 6.
 
 **Etapa 7 — Federación: selecciones.** La federación convoca jugadores de los clubes para
 sus selecciones por categoría (`managment.md` §3.6, gestión federativa de equipos), con su
