@@ -325,8 +325,8 @@ Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la
   (§8.2); falta medir con más semillas y en los otros deportes, y volver a medir con la
   prensa y con la química.
 - *Química (medida):* un grupo afiatado vale como +1.9 puntos de valoración en handball,
-  +1.6 en vóley, +2.6 en fútbol y nada en básquet 3x3 (revisar: en 3x3 las relaciones no
-  cambian el resultado). Valorar el plantel como el entrenador (modelo colectivo con
+  +1.6 en vóley, +2.6 en fútbol y +0.8 en básquet 3x3 (con 1500 partidos: el 3x3 es muy
+  azaroso partido a partido y con 300 no se veía). Valorar el plantel como el entrenador (modelo colectivo con
   relaciones), en jl-sprt-match y en jl-sprt.
 - *Entrenadores:* calibrar el umbral de despido (en las rivales, los despidos son el 10 %
   de las salidas; en las ligas reales, la mayoría); los entrenadores de las formativas
