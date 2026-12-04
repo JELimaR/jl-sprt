@@ -42,6 +42,13 @@ export interface IPolityIndicators {
   /** Parte de la población en la aglomeración más grande. */
   primacy: number;
   incomePerCapita: number;
+  /** Ingreso de la frontera mundial ese año. */
+  frontierIncome: number;
+  /**
+   * Ingreso por habitante relativo a la frontera. Para comparar entre épocas: el
+   * ingreso absoluto crece sin fin con la frontera (1.5 % por año).
+   */
+  relativeIncome: number;
   growth: number;
   gini: number;
   hdi: number;
@@ -109,7 +116,7 @@ const gauss = (r: () => number): number => {
 };
 
 interface IActiveShift { shift: RegimeShift; halfLife: number; age: number }
-interface IActiveFlow { mortality: number; emigration: number; yearsLeft: number }
+interface IActiveFlow { mortality: number; emigration: number; birthBonus: number; yearsLeft: number }
 
 export class Polity {
   readonly id: string;
@@ -132,6 +139,13 @@ export class Polity {
   private readonly _frontierGrowth: number;
   private _gini: number;
   private _hdi: number;
+  /**
+   * Desarrollo que marca la natalidad: el promedio de IDH y salud, el más alto alcanzado,
+   * que se olvida despacio (0.0005 por año).
+   */
+  private _fertilityHdi: number;
+  /** Salud (0–1): sigue al ingreso absoluto, porque la medicina se difunde aunque el país quede atrás. */
+  private _health: number;
   private _stability: number;
   private _growthAvg = 0.01;
   private _shifts: IActiveShift[] = [];
@@ -154,6 +168,8 @@ export class Polity {
     this._frontierGrowth = opts.frontierGrowth ?? 0.015;
     this._gini = opts.gini ?? 0.42;
     this._hdi = opts.hdi ?? 0.3;
+    this._fertilityHdi = this._hdi;
+    this._health = this._hdi;
     this._stability = opts.stability ?? 0.55;
 
     const init = this._rng.fork('init');
@@ -230,7 +246,7 @@ export class Polity {
         stabilityShock += eff.stabilityShock ?? 0;
         for (const s of eff.shifts) this._shifts.push({ ...s, age: 0 });
         if (eff.excessMortality || eff.emigration) {
-          this._flows.push({ mortality: eff.excessMortality ?? 0, emigration: eff.emigration ?? 0, yearsLeft: eff.years ?? 1 });
+          this._flows.push({ mortality: eff.excessMortality ?? 0, emigration: eff.emigration ?? 0, birthBonus: 0, yearsLeft: eff.years ?? 1 });
         }
         this._lastEvent.set(type.id, year);
         this.eventLog.push({ year, type: type.id, name: type.name });
@@ -256,9 +272,14 @@ export class Polity {
     this._gini = clamp(this._gini + 0.08 * (regime.giniBase + kuznets - this._gini) + 0.003 * gauss(r), 0.2, 0.7);
 
     // 4. IDH: sigue al ingreso con retraso, la desigualdad lo baja.
-    const incomeIndex = clamp(lnY / Math.log(40), 0, 1);
+    // Mitad absoluto (lo que se puede comprar: salud, escuela) y mitad relativo a la frontera
+    // (la posición del país en su época): un país que quedó atrás no llega al IDH de los ricos
+    // solo porque la frontera crezca.
+    const incomeIndex = 0.5 * clamp(lnY / Math.log(40), 0, 1) + 0.5 * smooth(this._income / this._frontier, 0.1, 1);
     const hdiTarget = clamp(0.1 + 0.85 * incomeIndex - 0.3 * Math.max(0, this._gini - 0.3), 0.05, 0.98);
     this._hdi = clamp(this._hdi + 0.06 * (hdiTarget - this._hdi), 0, 1);
+    const healthTarget = clamp(0.1 + 0.85 * clamp(lnY / Math.log(40), 0, 1), 0.05, 0.98);
+    this._health = clamp(this._health + 0.06 * (healthTarget - this._health), 0, 1);
 
     // 5. Estabilidad: crecer la sube; la desigualdad la baja.
     const stabTarget = regime.stabilityBase + 2.5 * (this._growthAvg - 0.01) - 0.8 * (this._gini - 0.38) + 0.2 * (this._hdi - 0.5);
@@ -267,11 +288,28 @@ export class Polity {
     // 6. Demografía: la transición la marca el IDH.
     let excessMortality = 0;
     let emigration = 0;
-    for (const f of this._flows) { excessMortality += f.mortality; emigration += f.emigration; f.yearsLeft--; }
+    let birthBonus = 0;
+    for (const f of this._flows) {
+      excessMortality += f.mortality; emigration += f.emigration; birthBonus += f.birthBonus; f.yearsLeft--;
+      // Al terminar una mortandad grande (conflicto, epidemia fuerte), repunte de nacimientos.
+      if (f.yearsLeft === 0 && f.mortality >= 0.002) this._flows.push({ mortality: 0, emigration: 0, birthBonus: 0.003, yearsLeft: 6 });
+    }
     this._flows = this._flows.filter(f => f.yearsLeft > 0);
-    const birthRate = 0.012 + 0.033 * (1 - smooth(this._hdi, 0.3, 0.72));
-    const deathRate = 0.008 + 0.024 * (1 - smooth(this._hdi, 0.2, 0.62)) + 0.003 * smooth(this._hdi, 0.75, 0.95) + excessMortality;
-    const netMigrationRate = clamp(0.004 * (this._stability - 0.5) + 0.1 * (this._growthAvg - 0.015), -0.008, 0.006) - emigration;
+    // Transición: de 45 a 12 ‰; con desarrollo muy alto baja hasta 8 ‰ (debajo del reemplazo).
+    // Las crisis bajan la natalidad hasta un 10 %; tras una mortandad, repunta.
+    // La natalidad que bajó no vuelve a subir con el IDH: sigue al más alto alcanzado.
+    this._fertilityHdi = Math.max((this._hdi + this._health) / 2, this._fertilityHdi - 0.0005);
+    const fh = this._fertilityHdi;
+    const birthRate = (0.012 + 0.033 * (1 - smooth(fh, 0.3, 0.72)) - 0.004 * smooth(fh, 0.82, 0.95))
+      * (0.9 + 0.1 * smooth(this._stability, 0.2, 0.6)) + birthBonus;
+    const deathRate = 0.008 + 0.024 * (1 - smooth(this._health, 0.2, 0.62)) + 0.003 * smooth(this._health, 0.75, 0.95) + excessMortality;
+    // Migración internacional: llega gente con estabilidad, crecimiento y un ingreso cercano a
+    // la frontera (los países ricos con natalidad baja se sostienen así); se va con lo contrario.
+    const relative = this._income / this._frontier;
+    const netMigrationRate = clamp(
+      0.004 * (this._stability - 0.5) + 0.1 * (this._growthAvg - 0.015) + 0.006 * (smooth(relative, 0.4, 1) - 0.5),
+      -0.008, 0.008,
+    ) - emigration;
 
     // 7. Ingreso local: la prima de las grandes aglomeraciones crece con la centralización.
     const sizes = this.sizes();
@@ -351,7 +389,7 @@ export class Polity {
     for (const m of this.municipalities) m.incomeFactor /= mean;
   }
 
-  private indicators(x: Omit<IPolityIndicators, 'population' | 'urbanShare' | 'primacy' | 'incomePerCapita' | 'gini' | 'hdi' | 'stability'>): IPolityIndicators {
+  private indicators(x: Omit<IPolityIndicators, 'population' | 'urbanShare' | 'primacy' | 'incomePerCapita' | 'frontierIncome' | 'relativeIncome' | 'gini' | 'hdi' | 'stability'>): IPolityIndicators {
     const total = this.population;
     const sizes = this.sizes();
     const urban = this.municipalities.reduce((s, m, i) => s + (sizes[i] >= URBAN_THRESHOLD ? m.population : 0), 0);
@@ -362,6 +400,8 @@ export class Polity {
       urbanShare: urban / total,
       primacy: largest / total,
       incomePerCapita: this._income,
+      frontierIncome: this._frontier,
+      relativeIncome: this._income / this._frontier,
       gini: this._gini,
       hdi: this._hdi,
       stability: this._stability,

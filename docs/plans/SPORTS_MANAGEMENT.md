@@ -97,6 +97,10 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   país desde 1900 (atractivo 0.3, popularidad inicial 0.02), llega a la mitad del techo
   hacia 1940–1950 y a casi todo hacia 1990–2000 en las cuatro semillas medidas. El perfil
   por deporte hoy es uno por defecto en jl-sprt; los de cada deporte van en match.
+  Después, mirando hasta 2300: competencia entre los deportes del país, moda y eventos del
+  deporte (la popularidad ya no se congela); en el país, natalidad debajo del reemplazo,
+  inmigración hacia los ricos, IDH mitad relativo a la frontera, salud separada (marca la
+  mortalidad) y memoria de la natalidad (`MUNDO_EXTERIOR.md` §5).
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

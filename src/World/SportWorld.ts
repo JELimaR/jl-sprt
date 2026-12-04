@@ -256,7 +256,12 @@ export class SportWorld {
       if (p.year >= this._currentSeason) return;
       const years = p.runUntil(this._currentSeason);
       const states = this.getSportStates().filter((st) => st.polityId === p.id);
-      for (const ind of years) states.forEach((st) => st.step(ind));
+      for (const ind of years) {
+        // Competencia: cada deporte ve la popularidad de los demás al empezar el año.
+        const total = states.reduce((acc, st) => acc + st.popularity, 0);
+        const before = states.map((st) => st.popularity);
+        states.forEach((st, i) => st.step(ind, total - before[i]));
+      }
     });
     this._phase = 'closed';
   }

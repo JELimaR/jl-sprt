@@ -1,3 +1,4 @@
+import { createRandomSource } from "jl-sprt-core";
 import type { IPolityIndicators } from "../Polity/Polity";
 
 /**
@@ -10,7 +11,12 @@ import type { IPolityIndicators } from "../Polity/Polity";
  *   hacia un techo que depende del atractivo propio del deporte y del país: con más
  *   ingreso hay más tiempo y plata para el ocio; con más ciudad, más deporte
  *   organizado; con poca estabilidad, crece más lento. Si el techo baja, la
- *   popularidad baja.
+ *   popularidad baja. El techo además se mueve con:
+ *   - la **competencia**: los otros deportes del país le quitan atención
+ *     (÷ (1 + 2·popularidad de los demás));
+ *   - la **moda**: un factor persistente con ruido (log AR(1), 0.95; desvío ≈ 0.16);
+ *   - **eventos del deporte**: edad de oro, escándalo, llegada a un medio masivo. Son
+ *     golpes a la moda que se desvanecen con ella (vida media ≈ 14 años).
  * - **Prácticas**: genéricas (`PRACTICES`); cada deporte dice cuánto pesa cada una
  *   (`ISportEraProfile`). De cada práctica se guarda la parte de las instituciones del
  *   país que ya la adoptó (0 = no existe todavía). La aparición y la difusión las
@@ -51,14 +57,41 @@ export interface ISportStateOptions {
   popularity?: number;
   /** Parte de las instituciones que ya adoptó cada práctica al empezar. */
   adoption?: Partial<Record<PracticeId, number>>;
+  /** Semilla de la moda y los eventos (por defecto, la clave país|deporte). */
+  seed?: number | string;
+  /** Sin moda ni eventos (para pruebas). */
+  noise?: boolean;
 }
 
 export interface ISportStateRecord {
   year: number;
   popularity: number;
   ceiling: number;
+  /** Factor de moda (1 = neutro). */
+  fashion: number;
   adoption: Record<PracticeId, number>;
 }
+
+/** Eventos propios de un deporte en un país. */
+export interface ISportEventType {
+  id: string;
+  name: string;
+  /** Tasa anual. */
+  rate: number;
+  /** Golpe al log de la moda (sorteado entre min y max). */
+  impulse: [number, number];
+  /** La tasa se multiplica por (popularidad / techo)^k: k > 0, más probable si el deporte ya es grande. */
+  sizeSensitivity: number;
+}
+
+export const SPORT_EVENT_TYPES: ISportEventType[] = [
+  { id: 'golden-age', name: 'Edad de oro (una generación brillante)', rate: 0.02, impulse: [0.15, 0.35], sizeSensitivity: 0 },
+  { id: 'scandal', name: 'Escándalo (corrupción, violencia, arreglos)', rate: 0.015, impulse: [-0.35, -0.15], sizeSensitivity: 1 },
+  { id: 'mass-media', name: 'Llega a un medio masivo', rate: 0.01, impulse: [0.15, 0.3], sizeSensitivity: 1 },
+  { id: 'decline', name: 'Pierde el interés de los jóvenes', rate: 0.012, impulse: [-0.3, -0.1], sizeSensitivity: 0 },
+];
+
+export interface ISportEventRecord { year: number; type: string; name: string; impulse: number }
 
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 const smooth = (x: number, a: number, b: number): number => {
@@ -70,6 +103,12 @@ const smooth = (x: number, a: number, b: number): number => {
 const POPULARITY_RATE = 0.1;
 /** Popularidad mínima: el deporte existe aunque casi nadie lo siga. */
 const POPULARITY_FLOOR = 0.002;
+/** Persistencia anual del log de la moda. */
+const FASHION_PERSISTENCE = 0.95;
+/** Ruido anual del log de la moda. */
+const FASHION_NOISE = 0.05;
+/** Cuánto le quitan a un deporte los demás: techo ÷ (1 + k·popularidad de los demás). */
+const RIVALRY = 2;
 
 export class SportState {
   readonly polityId: string;
@@ -77,8 +116,12 @@ export class SportState {
   readonly profile: ISportEraProfile;
   private _popularity: number;
   private _ceiling = 0;
+  private _logFashion = 0;
   private readonly _adoption: Record<PracticeId, number>;
+  private readonly _rng: ReturnType<typeof createRandomSource>;
+  private readonly _noise: boolean;
   readonly history: ISportStateRecord[] = [];
+  readonly eventLog: ISportEventRecord[] = [];
 
   constructor(opts: ISportStateOptions) {
     this.polityId = opts.polityId;
@@ -88,6 +131,8 @@ export class SportState {
     this._adoption = Object.fromEntries(
       PRACTICES.map((p) => [p, clamp(opts.adoption?.[p] ?? 0, 0, 1)]),
     ) as Record<PracticeId, number>;
+    this._noise = opts.noise ?? true;
+    this._rng = createRandomSource(opts.seed ?? `${opts.polityId}|${opts.sport}`);
   }
 
   get key(): string { return SportState.key(this.polityId, this.sport); }
@@ -96,6 +141,8 @@ export class SportState {
   get popularity(): number { return this._popularity; }
   /** Techo de popularidad del último año. */
   get ceiling(): number { return this._ceiling; }
+  /** Factor de moda vigente (1 = neutro). */
+  get fashion(): number { return Math.exp(this._logFashion); }
 
   /** Parte de las instituciones del país que adoptó la práctica (0 si no existe todavía). */
   adoption(p: PracticeId): number { return this._adoption[p]; }
@@ -119,16 +166,40 @@ export class SportState {
     return den > 0 ? num / den : 0;
   }
 
-  /** Techo de popularidad dado el país: atractivo × ocio (ingreso) × ciudad. */
-  ceilingFor(ind: IPolityIndicators): number {
+  /**
+   * Techo de popularidad dado el país: atractivo × ocio (ingreso) × ciudad × moda,
+   * dividido por la competencia de los otros deportes del país.
+   *
+   * @param rivals suma de la popularidad de los otros deportes del país.
+   */
+  ceilingFor(ind: IPolityIndicators, rivals = 0): number {
     const leisure = smooth(Math.log(ind.incomePerCapita), Math.log(2), Math.log(20));
     const urban = 0.4 + 0.6 * ind.urbanShare;
-    return this.profile.appeal * (0.15 + 0.85 * leisure) * urban;
+    const base = this.profile.appeal * (0.15 + 0.85 * leisure) * urban * this.fashion;
+    return Math.min(1, base / (1 + RIVALRY * rivals));
   }
 
-  /** Avanza un año con los indicadores de ese año del país. */
-  step(ind: IPolityIndicators): ISportStateRecord {
-    this._ceiling = this.ceilingFor(ind);
+  /**
+   * Avanza un año con los indicadores de ese año del país.
+   *
+   * @param rivals suma de la popularidad de los otros deportes del país al empezar el año.
+   */
+  step(ind: IPolityIndicators, rivals = 0): ISportStateRecord {
+    if (this._noise) {
+      const rnd = this._rng.fork(`year-${ind.year}`);
+      const r = rnd.next;
+      const z = Math.sqrt(-2 * Math.log(Math.max(r(), 1e-12))) * Math.cos(2 * Math.PI * r());
+      this._logFashion = FASHION_PERSISTENCE * this._logFashion + FASHION_NOISE * z;
+      const size = this._ceiling > 0 ? clamp(this._popularity / this._ceiling, 0, 1) : 0;
+      for (const ev of SPORT_EVENT_TYPES) {
+        if (r() >= ev.rate * Math.pow(size, ev.sizeSensitivity)) continue;
+        const impulse = ev.impulse[0] + (ev.impulse[1] - ev.impulse[0]) * r();
+        this._logFashion += impulse;
+        this.eventLog.push({ year: ind.year, type: ev.id, name: ev.name, impulse });
+      }
+      this._logFashion = clamp(this._logFashion, -1, 1);
+    }
+    this._ceiling = this.ceilingFor(ind, rivals);
     // Con poca estabilidad el deporte organizado crece más lento.
     const rate = POPULARITY_RATE * (0.4 + 0.6 * smooth(ind.stability, 0.15, 0.5));
     const p = this._popularity;
@@ -137,6 +208,7 @@ export class SportState {
       year: ind.year,
       popularity: this._popularity,
       ceiling: this._ceiling,
+      fashion: this.fashion,
       adoption: { ...this._adoption },
     };
     this.history.push(rec);

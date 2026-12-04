@@ -63,6 +63,32 @@ describe("Polity: historia", () => {
     }
   });
 
+  it("a largo plazo (hasta 2300) no explota ni se vacía, y el ingreso relativo queda acotado", () => {
+    for (const seed of ["p1", "a", "b", "i"]) {
+      const p = polity(seed);
+      p.runUntil(2300);
+      const pops = p.history.map((h) => h.population);
+      const peak = Math.max(...pops);
+      expect(pops[pops.length - 1]).toBeGreaterThan(peak * 0.4);
+      expect(peak).toBeLessThan(2.4e6 * 20);
+      for (const h of p.history) {
+        expect(h.relativeIncome).toBeGreaterThan(0.05);
+        expect(h.relativeIncome).toBeLessThan(2);
+        expect(h.frontierIncome).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("la natalidad que bajó no vuelve a subir mucho aunque el IDH caiga", () => {
+    const p = polity("i");
+    p.runUntil(2300);
+    let minBirth = Infinity;
+    for (const h of p.history) {
+      minBirth = Math.min(minBirth, h.birthRate);
+      expect(h.birthRate).toBeLessThan(minBirth + 0.008);
+    }
+  });
+
   it("sin eventos no hay bisagras y el régimen queda en la base", () => {
     const p = polity("x", false);
     p.runUntil(1950);

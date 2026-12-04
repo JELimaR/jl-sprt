@@ -55,6 +55,18 @@ estar maduro y otro recién nacido.
 | Captación | Ver jugadores de otras instituciones y de otras regiones (el mercado) |
 | Mercado entre federaciones | Pases entre federaciones |
 
+**La popularidad se mueve sola** (`SportState`), además de crecer con el país:
+- los deportes de un mismo país **compiten** por la atención: el techo de cada uno se
+  divide por (1 + 2·popularidad de los demás);
+- una **moda** persistente con ruido (factor del techo, log AR(1) 0.95, desvío ≈ 0.16);
+- **eventos del deporte**: edad de oro (2 % por año), escándalo (1,5 %, más probable si el
+  deporte es grande), llegada a un medio masivo (1 %, idem) y pérdida del interés de los
+  jóvenes (1,2 %). Golpean la moda y se desvanecen con ella (vida media ≈ 14 años).
+
+Con tres deportes en el primer país hasta 2300 (atractivos 0.45, 0.3 y 0.25), ninguno se
+congela: desde 2000, la popularidad de cada uno se mueve entre ±26 y ±62 % alrededor de
+su media, y el líder cambia en dos de cuatro semillas (en una, seis veces).
+
 **Cómo avanza (endógeno, sin guion):** una práctica **aparece** en alguna institución
 (por una persona innovadora y con recursos, con una probabilidad que crece con la
 popularidad y el dinero del deporte) y se **difunde**: las demás la ven funcionar y la
@@ -164,7 +176,10 @@ Desde el principio, escalada por la época:
   mantenimiento de instalaciones, cantera, inversiones.
 - **Restricción:** se gasta lo que se tiene más una deuda limitada; con deuda, la
   dirigencia vende o recorta.
-- **Unidad:** un dinero propio del mundo con el nivel de cada época, no monedas reales.
+- **Unidad:** un dinero propio del mundo, medido **relativo al ingreso del país** de ese
+  año (`relativeIncome` y el ingreso por habitante de `Polity`). El ingreso absoluto crece
+  sin fin con la frontera mundial; los montos de las instituciones no deben explotar con
+  los siglos.
 
 El riesgo conocido es el equilibrio (que no quiebren todas ni una acumule sin límite y
 concentre a los mejores). Se calibra con tendencias: la concentración de los títulos en
