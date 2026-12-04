@@ -18,6 +18,10 @@ import {
   PASSIVE_DECIDER, SeasonPhase,
 } from "./Management/SeasonDecision";
 import { DirectorRole, IDirector, IDirectorTenure } from "./Management/Directors";
+import {
+  BUDGET_ITEMS, BudgetItem, DEFAULT_BUDGET_SHARES, IEconomyEntry, IEconomyRecord, IInstitutionEconomyState, IReputation,
+  runSeasonEconomy, spendingLimit,
+} from "./Management/Economy";
 
 /**
  * SportWorld — agregado dueño del ESTADO DEL MUNDO de simulación.
@@ -95,6 +99,8 @@ export class SportWorld {
   private _people: Map<string, IDirector> = new Map();
   private _management: Map<string, IInstitutionManagement> = new Map();
   private _tenures: IDirectorTenure[] = [];
+  private _economy: Map<string, IInstitutionEconomyState> = new Map();
+  private _economyLog: IEconomyRecord[] = [];
 
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
     this._currentSeason = season;
@@ -108,6 +114,9 @@ export class SportWorld {
       w.appointDirector(inst.id, a.role as DirectorRole, a.director as IDirector));
     this.registerManagementAction('dismiss-director', (w, inst, a) =>
       w.dismissDirector(inst.id, a.role as DirectorRole));
+    // Y fijar el presupuesto de la temporada siguiente.
+    this.registerManagementAction('set-budget', (w, inst, a) =>
+      w.setBudget(inst.id, a.total as number, a.shares as Record<BudgetItem, number> | undefined));
   }
 
   /** Crea un mundo nuevo cuyo calendario arranca en el año `season`. */
@@ -178,10 +187,30 @@ export class SportWorld {
    * Registra la dirigencia de una institución: su país (de ahí sale la época de su
    * deporte) y su presidente. El director deportivo se nombra aparte (`appointDirector`).
    */
-  setupInstitutionManagement(institutionId: string, opts: { polityId?: string; president: IDirector }): IInstitutionManagement {
+  setupInstitutionManagement(institutionId: string, opts: {
+    polityId?: string;
+    president: IDirector;
+    /** Su ciudad (aglomeración, o municipio rural, del país). Con ella tiene economía. */
+    agglomeration?: string;
+    /** Reputación inicial (por defecto, 0.5 y 0.5). */
+    reputation?: IReputation;
+    /** Caja inicial en ingresos por habitante del país (por defecto, 0). */
+    cash?: number;
+  }): IInstitutionManagement {
     if (this._management.has(institutionId)) throw new Error(`SportWorld: la institución '${institutionId}' ya tiene dirigencia`);
-    if (opts.polityId && !this._polities.has(opts.polityId)) throw new Error(`SportWorld: no existe el país '${opts.polityId}'`);
-    const m: IInstitutionManagement = { institutionId, polityId: opts.polityId, president: opts.president };
+    const polity = opts.polityId ? this._polities.get(opts.polityId) : undefined;
+    if (opts.polityId && !polity) throw new Error(`SportWorld: no existe el país '${opts.polityId}'`);
+    if (opts.agglomeration !== undefined) {
+      if (!polity) throw new Error(`SportWorld: la ciudad de '${institutionId}' necesita su país`);
+      if (!polity.agglomeration(opts.agglomeration)) throw new Error(`SportWorld: '${opts.agglomeration}' no es una ciudad de '${polity.id}'`);
+      this._economy.set(institutionId, {
+        reputation: { ...(opts.reputation ?? { recent: 0.5, tradition: 0.5 }) },
+        cash: (opts.cash ?? 0) * polity.incomePerCapita,
+      });
+    }
+    const m: IInstitutionManagement = {
+      institutionId, polityId: opts.polityId, agglomeration: opts.agglomeration, president: opts.president,
+    };
     this._management.set(institutionId, m);
     this.startTenure(institutionId, 'president', opts.president);
     this.applyInformationAccess(institutionId);
@@ -234,6 +263,76 @@ export class SportWorld {
     for (const team of inst.teams) {
       const coaching = (team as { coaching?: { setInformationAccess?: (a: IInformationAccess) => void } }).coaching;
       coaching?.setInformationAccess?.(access);
+    }
+  }
+
+  // ==========================================================================
+  // Economía de las instituciones (docs/GESTION.md §7)
+  // ==========================================================================
+
+  /** Estado económico de una institución (solo las que tienen ciudad). */
+  getEconomy(institutionId: string): Readonly<IInstitutionEconomyState> | undefined {
+    return this._economy.get(institutionId);
+  }
+  /** Lo cerrado, temporada por temporada. */
+  get economyLog(): readonly IEconomyRecord[] { return this._economyLog; }
+  economyOf(institutionId: string): IEconomyRecord[] {
+    return this._economyLog.filter((r) => r.institutionId === institutionId);
+  }
+
+  /**
+   * Fija el presupuesto de la temporada siguiente. No puede pasar lo que entró la última
+   * temporada, más la caja, más la deuda permitida.
+   */
+  setBudget(institutionId: string, total: number, shares?: Record<BudgetItem, number>): void {
+    const e = this._economy.get(institutionId);
+    if (!e) throw new Error(`SportWorld.setBudget: '${institutionId}' no tiene economía`);
+    const limit = spendingLimit(e.lastRevenue ?? 0, e.cash);
+    if (!(total >= 0) || total > limit + 1e-9) throw new Error(`SportWorld.setBudget: ${total} fuera de lo posible (0–${limit})`);
+    const sh = shares ?? e.budget?.shares ?? { ...DEFAULT_BUDGET_SHARES };
+    const sum = BUDGET_ITEMS.reduce((acc, k) => acc + (sh[k] ?? 0), 0);
+    if (BUDGET_ITEMS.some((k) => !((sh[k] ?? 0) >= 0)) || Math.abs(sum - 1) > 1e-9) throw new Error('SportWorld.setBudget: los rubros deben sumar 1');
+    e.budget = { total, shares: { ...sh } };
+  }
+
+  /** Resultado de cada institución en su federación (primera categoría): 1 la mejor, 0 la última. */
+  private seasonPerformance(): Map<string, number> {
+    const out = new Map<string, number>();
+    this.getFederations().forEach((fed) => {
+      let table;
+      try { table = fed.getRanking('S').getRankTable(); } catch { return; }
+      const n = table.length;
+      table.forEach((item, i) => {
+        const id = (item.team as unknown as { entity?: { id: string } }).entity?.id;
+        if (id) out.set(id, n > 1 ? 1 - i / (n - 1) : 0.5);
+      });
+    });
+    return out;
+  }
+
+  /** Cierra la economía de la temporada: por país y deporte (comparten el público). */
+  private closeEconomy(): void {
+    if (this._economy.size === 0) return;
+    const perf = this.seasonPerformance();
+    const groups = new Map<string, IEconomyEntry[]>();
+    for (const [id, state] of [...this._economy].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      const m = this._management.get(id)!;
+      const inst = this._institutions.get(id);
+      if (!inst) continue;
+      const key = `${m.polityId}|${inst.sport}`;
+      groups.set(key, [...(groups.get(key) ?? []), { id, agglomeration: m.agglomeration!, performance: perf.get(id), state }]);
+    }
+    for (const [key, entries] of groups) {
+      const [polityId, sport] = key.split('|');
+      const polity = this._polities.get(polityId)!;
+      const st = this.getSportState(polityId, sport);
+      this._economyLog.push(...runSeasonEconomy(this._currentSeason, entries, {
+        population: polity.population,
+        incomePerCapita: polity.incomePerCapita,
+        popularity: st?.popularity ?? 0,
+        professionalism: st?.adoption('professionalism') ?? 0,
+        agglomeration: (name) => polity.agglomeration(name),
+      }));
     }
   }
 
@@ -395,6 +494,7 @@ export class SportWorld {
         states.forEach((st, i) => st.step(ind, total - before[i]));
       }
     });
+    this.closeEconomy();
     this._phase = 'closed';
   }
 
@@ -414,6 +514,7 @@ export class SportWorld {
       const actions: IManagementAction[] = decider.decide({
         season, institution, world: this, random: random.fork(institution.id),
         management: this._management.get(institution.id),
+        economy: this._economy.get(institution.id),
       });
       for (const action of actions) {
         const handler = this._actionHandlers.get(action.kind);

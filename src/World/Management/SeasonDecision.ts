@@ -2,6 +2,7 @@ import type { IRandomSource } from "jl-sprt-core";
 import type { Institution } from "../../JSportModule/data/Entities/Institution";
 import type { SportWorld } from "../SportWorld";
 import type { IDirector } from "./Directors";
+import type { IInstitutionEconomyState } from "./Economy";
 
 /**
  * Decisiones de gestión entre temporadas (docs/GESTION.md §6, plan SPORTS_MANAGEMENT
@@ -34,6 +35,8 @@ export interface IInstitutionSeasonContext {
   random: IRandomSource;
   /** Quiénes la dirigen (si se registró su dirigencia). */
   management?: IInstitutionManagement;
+  /** Su economía (si tiene ciudad): caja, ingresos de la temporada, presupuesto por defecto. */
+  economy?: Readonly<IInstitutionEconomyState>;
 }
 
 /** La dirigencia de una institución. */
@@ -41,6 +44,8 @@ export interface IInstitutionManagement {
   institutionId: string;
   /** País de la institución: de ahí sale el estado de su deporte (su época). */
   polityId?: string;
+  /** Su ciudad: de ahí sale su público. */
+  agglomeration?: string;
   president: IDirector;
   /** Solo si el deporte del país ya es profesional. */
   sportingDirector?: IDirector;

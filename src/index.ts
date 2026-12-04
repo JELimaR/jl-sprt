@@ -99,6 +99,13 @@ export { SportState, PRACTICES, defaultSportEraProfile } from './World/Sport/Spo
 export type { PracticeId, ISportEraProfile, ISportStateOptions, ISportStateRecord } from './World/Sport/SportState';
 export { formationEraOf } from './World/Sport/formationEra';
 export {
+  BUDGET_ITEMS, DEFAULT_BUDGET_SHARES, ECONOMY_PARAMS, attraction, updateReputation, spendShare, followerTargets,
+  defaultBudgetTotal, spendingLimit, runSeasonEconomy,
+} from './World/Management/Economy';
+export type {
+  BudgetItem, IBudget, IReputation, IInstitutionEconomyState, IEconomyMarket, IEconomyEntry, IEconomyRecord,
+} from './World/Management/Economy';
+export {
   TECHNOLOGY_AXES, TECHNOLOGY_MILESTONES, worldTechnology, milestoneLevel, diffusionRate, diffuse, initialAccess,
   informationAccessOf, scoutingRangeOf, practiceAllowed,
 } from './World/Technology/technology';

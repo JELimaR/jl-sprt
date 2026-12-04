@@ -391,6 +391,19 @@ export class Polity {
     return out.sort((x, y) => y.population - x.population);
   }
 
+  /**
+   * Una aglomeración (o un municipio rural, por su nombre): su población y su ingreso
+   * local relativo al nacional (media ponderada por población).
+   */
+  agglomeration(name: string): { population: number; incomeFactor: number } | undefined {
+    const idx = this._aggloIndex.get(name)
+      ?? (() => { const i = this.municipalities.findIndex(m => !m.agglomeration && m.name === name); return i >= 0 ? [i] : undefined; })();
+    if (!idx) return undefined;
+    const population = idx.reduce((s, i) => s + this.municipalities[i].population, 0);
+    const income = idx.reduce((s, i) => s + this.municipalities[i].population * this.municipalities[i].incomeFactor, 0);
+    return { population, incomeFactor: population > 0 ? income / population : 1 };
+  }
+
   private eventRate(type: IHingeEventType, year: number): number {
     const rate = type.baseRate * Math.exp(type.instabilitySensitivity * (0.5 - this._stability));
     const last = this._lastEvent.get(type.id);

@@ -131,6 +131,15 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   transporte; el análisis del rival, el scouting y el mercado internacional necesitan su
   tecnología. Falta: que la apertura toque la economía y que los medios muevan la
   popularidad.
+- **Paso 5, hecho: economía mínima** (`src/World/Management/Economy.ts`; `GESTION.md`
+  §7.1). Reputación reciente y tradición desde los resultados; masa social desde la
+  población de la ciudad × la popularidad del deporte, compartida entre las
+  instituciones de la ciudad, más una parte nacional que se concentra en las grandes;
+  ingresos por seguidor según el profesionalismo y el ingreso local; presupuesto
+  (plantel, cantera, funcionamiento) con la acción `set-budget`, deuda limitada a la
+  mitad de los ingresos; montos también en ingresos por habitante del país. Medido de
+  2180 a 2300: nadie quiebra ni acumula sin límite; la concentración de títulos depende
+  de cuánto pese el presupuesto en la cancha (pasos 6 y 7).
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

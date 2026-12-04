@@ -209,6 +209,63 @@ El riesgo conocido es el equilibrio (que no quiebren todas ni una acumule sin l�
 concentre a los mejores). Se calibra con tendencias: la concentración de los títulos en
 las ligas reales, como orden de magnitud.
 
+### 7.1 La economía mínima (hecha, paso 5)
+
+Código: `src/World/Management/Economy.ts`; `SportWorld` la cierra en `endSeason` (después
+de que el país y sus deportes avanzan) para las instituciones con ciudad
+(`setupInstitutionManagement({ agglomeration })`), agrupadas por país y deporte.
+
+- **Reputación** (0–1): la reciente se mueve un 30 % por temporada hacia el resultado
+  (la posición en el ranking de su federación, primera categoría: 1 la mejor, 0 la
+  última); la tradición, un 3 %. Atractivo = exp(1.5·reciente + 2.5·tradición).
+- **Masa social:** de los que siguen el deporte en el país (población × popularidad), el
+  80 % sigue a una institución de su ciudad: se reparte entre las de esa ciudad por
+  atractivo, con una opción de afuera de peso 0.5 (las de una misma ciudad comparten el
+  público); el 20 % sigue a una del país, por atractivo al cuadrado (se concentra en las
+  grandes). Se mueve un 30 % por temporada hacia ese objetivo.
+- **Ingresos:** cada seguidor gasta 0.2 % de su ingreso local en la época amateur y hasta
+  1.2 % con el deporte profesional (con la adopción del profesionalismo en el país).
+- **Gastos:** el presupuesto, con rubros plantel, cantera y funcionamiento (por defecto
+  60/20/20). La acción `set-budget` lo fija para la temporada siguiente; sin ella se
+  gasta lo que entró más un cuarto de la caja (con deuda, devuelve un cuarto por
+  temporada). La deuda no pasa la mitad de los ingresos: un presupuesto mayor se recorta.
+- **Unidad:** dinero del mundo; cada registro trae también los montos en ingresos por
+  habitante del país.
+
+Todavía nada sale del presupuesto hacia la cancha: en qué se convierte el gasto en
+plantel y en cantera es de los pasos 6 y 7.
+
+**Lo medido** (país del CSV desde 2180, 8 semillas; 20 instituciones en las 13 ciudades
+más grandes: 3 en la primera, 2 en las tres siguientes, 1 en las demás; resultados
+sintéticos: fuerza persistente AR(1) 0.9 más suerte; profesionalismo impuesto subiendo
+de 0 en 2210 a 1 en 2270; mediana y rango):
+
+| | Sin retroalimentación | Con retroalimentación* |
+|---|---|---|
+| Ingresos del 1º / la mediana, 2300 | 3.9 (2.2–5.5) | 10.3 (3.7–16.0) |
+| Parte del 1º en los ingresos, 2300 | 17 % (11–24 %) | 29 % (16–42 %) |
+| Ingreso mediano, 2220 → 2300 (en ingresos por habitante) | 17 → 607 | 11 → 398 |
+| Parte de la ciudad más grande en los ingresos, 2300 | 25 % | 32 % |
+| Títulos del más ganador, 2251–2300 (de 50) | 9 (7–15) | 23 (15–30) |
+| Títulos de los 3 más ganadores | 22 (18–30) | 37 (31–43) |
+| Campeones distintos | 15 (13–17) | 9 (6–12) |
+| Caja / ingresos en 2300 (mín, máx) | −0.34, 0.33 | −0.27, 0.28 |
+
+\* El presupuesto suma a la fuerza de la temporada: un desvío de log(presupuesto) vale un
+desvío de fuerza. Es un supuesto de la medición, no del modelo (ese efecto lo darán los
+pasos 6 y 7).
+
+- Los seguidores llegan al 11 % de la población con el deporte en 33 % de popularidad:
+  la mayoría de las ciudades no tiene institución y de esos solo cuenta la parte
+  nacional.
+- El ingreso relativo crece unas 35 veces de 2220 a 2300: la popularidad sube de 0.09 a
+  0.33 y el gasto por seguidor, de 0.2 % a 1.2 %.
+- Nadie quiebra ni acumula sin límite: la regla por defecto lleva la caja hacia 0.
+- Sin retroalimentación los títulos se reparten demasiado; con ella, la concentración
+  queda en el orden de las ligas reales (el más ganador con un cuarto a la mitad de los
+  títulos) sin desbocarse. Es un aviso para los pasos 6 y 7: el tamaño de ese efecto
+  decide el equilibrio.
+
 ---
 
 ## 8. Cómo se valida
