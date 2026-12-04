@@ -120,6 +120,17 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   temporadas); `appoint-director` y `dismiss-director` son acciones de gestión. Sin
   profesionalismo en el deporte del país no hay director deportivo. Falta: el retiro y
   el mercado de dirigentes (personas que pasan de una institución a otra).
+- **Paso 4b, hecho: tecnología, comunicación y globalización**
+  (`src/World/Technology/technology.ts`; `MUNDO_EXTERIOR.md` §6). El mundo inventa por
+  umbrales de la frontera mundial (medios, transporte, datos); cada país lo recibe más
+  rápido cuanto más rico y abierto (la apertura es parte nueva del régimen del país, la
+  mueven la apertura económica, los quiebres y los conflictos). El cuerpo técnico estudia
+  solo los últimos partidos del rival que sus medios le dejan ver, con un techo de
+  calidad (jl-sprt-core `IInformationAccess`; lo usan los motores de fútbol, handball y
+  3x3); el scouting llega a la ciudad, al país, al continente o al mundo según el
+  transporte; el análisis del rival, el scouting y el mercado internacional necesitan su
+  tecnología. Falta: que la apertura toque la economía y que los medios muevan la
+  popularidad.
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

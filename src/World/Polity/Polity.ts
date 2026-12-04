@@ -1,5 +1,6 @@
 import { createRandomSource } from 'jl-sprt-core';
 import { HINGE_EVENT_TYPES, IHingeEventType, IPolityRegime, RegimeShift } from './hingeEvents';
+import { ITechnologyLevels, diffuse, initialAccess, worldTechnology } from '../Technology/technology';
 
 /**
  * Un país (polity) como proceso externo al deporte: economía, desigualdad, IDH,
@@ -58,6 +59,10 @@ export interface IPolityIndicators {
   /** Migración internacional neta (positiva = llegan). */
   netMigrationRate: number;
   regime: IPolityRegime;
+  /** Lo inventado en el mundo ese año (según la frontera). */
+  worldTechnology: ITechnologyLevels;
+  /** Lo que llegó al país (≤ lo inventado). */
+  technology: ITechnologyLevels;
 }
 
 export interface IPolityEventRecord {
@@ -93,6 +98,7 @@ export const DEFAULT_REGIME: IPolityRegime = {
   centralization: 0.2,
   mobility: 0.02,
   stabilityBase: 0.6,
+  openness: 0.5,
 };
 
 /** Tamaño de referencia (habitantes) para el ingreso y la atracción local. */
@@ -149,6 +155,7 @@ export class Polity {
   /** Salud (0–1): sigue al ingreso absoluto, porque la medicina se difunde aunque el país quede atrás. */
   private _health: number;
   private _stability: number;
+  private _technology: ITechnologyLevels;
   private _growthAvg = 0.01;
   private _shifts: IActiveShift[] = [];
   private _flows: IActiveFlow[] = [];
@@ -174,6 +181,7 @@ export class Polity {
     this._fertilityHdi = this._hdi;
     this._health = this._hdi;
     this._stability = opts.stability ?? 0.55;
+    this._technology = initialAccess(worldTechnology(this._frontier), this._income / this._frontier);
 
     const init = this._rng.fork('init');
     this.municipalities = records.map((r, i) => ({
@@ -206,6 +214,9 @@ export class Polity {
   get gini(): number { return this._gini; }
   get hdi(): number { return this._hdi; }
   get stability(): number { return this._stability; }
+  /** Lo que llegó al país de la tecnología del mundo. */
+  get technology(): ITechnologyLevels { return { ...this._technology }; }
+  get frontierIncome(): number { return this._frontier; }
   get population(): number { return this.municipalities.reduce((s, m) => s + m.population, 0); }
 
   /** Las tendencias vigentes: la base más los corrimientos de los eventos, desvanecidos. */
@@ -219,6 +230,7 @@ export class Polity {
     r.mobility = Math.max(0, r.mobility);
     r.giniBase = clamp(r.giniBase, 0.2, 0.6);
     r.stabilityBase = clamp(r.stabilityBase, 0.1, 0.9);
+    r.openness = clamp(r.openness, 0, 1);
     return r;
   }
 
@@ -353,6 +365,9 @@ export class Polity {
     // La migración movió gente hacia lo más rico: se vuelve a normalizar el ingreso local.
     this.normalizeIncome();
 
+    // La tecnología del mundo llega al país (después de la economía del año).
+    this._technology = diffuse(this._technology, worldTechnology(this._frontier), this._income / this._frontier, regime.openness);
+
     for (const s of this._shifts) s.age++;
     this._shifts = this._shifts.filter(s => Math.pow(0.5, s.age / s.halfLife) > 0.02);
 
@@ -392,7 +407,7 @@ export class Polity {
     for (const m of this.municipalities) m.incomeFactor /= mean;
   }
 
-  private indicators(x: Omit<IPolityIndicators, 'population' | 'urbanShare' | 'primacy' | 'incomePerCapita' | 'frontierIncome' | 'relativeIncome' | 'gini' | 'hdi' | 'stability'>): IPolityIndicators {
+  private indicators(x: Omit<IPolityIndicators, 'population' | 'urbanShare' | 'primacy' | 'incomePerCapita' | 'frontierIncome' | 'relativeIncome' | 'gini' | 'hdi' | 'stability' | 'worldTechnology' | 'technology'>): IPolityIndicators {
     const total = this.population;
     const sizes = this.sizes();
     const urban = this.municipalities.reduce((s, m, i) => s + (sizes[i] >= URBAN_THRESHOLD ? m.population : 0), 0);
@@ -409,6 +424,8 @@ export class Polity {
       hdi: this._hdi,
       stability: this._stability,
       regime: { ...x.regime },
+      worldTechnology: worldTechnology(this._frontier),
+      technology: { ...this._technology },
     };
   }
 }

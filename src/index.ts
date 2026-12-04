@@ -98,6 +98,11 @@ export { HINGE_EVENT_TYPES } from './World/Polity/hingeEvents';
 export { SportState, PRACTICES, defaultSportEraProfile } from './World/Sport/SportState';
 export type { PracticeId, ISportEraProfile, ISportStateOptions, ISportStateRecord } from './World/Sport/SportState';
 export { formationEraOf } from './World/Sport/formationEra';
+export {
+  TECHNOLOGY_AXES, TECHNOLOGY_MILESTONES, worldTechnology, milestoneLevel, diffusionRate, diffuse, initialAccess,
+  informationAccessOf, scoutingRangeOf, practiceAllowed,
+} from './World/Technology/technology';
+export type { TechnologyAxis, ITechnologyLevels, ITechnologyMilestone, ScoutingRange } from './World/Technology/technology';
 
 // Gestión entre temporadas: decisores y acciones.
 export { PASSIVE_DECIDER } from './World/Management/SeasonDecision';

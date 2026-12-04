@@ -23,6 +23,11 @@ export interface IPolityRegime {
   mobility: number;
   /** Estabilidad social hacia la que tiende el país sin otros efectos. */
   stabilityBase: number;
+  /**
+   * Apertura al mundo (0–1): comercio, viajes, medios de afuera. Acelera la llegada de la
+   * tecnología y habilita el mercado internacional. No toca la economía (todavía).
+   */
+  openness: number;
 }
 
 export type RegimeShift = Partial<IPolityRegime>;
@@ -83,6 +88,7 @@ export const HINGE_EVENT_TYPES: IHingeEventType[] = [
       shifts: [
         { shift: { trendGrowth: -between(r, 0.002, 0.006), stabilityBase: -0.05 }, halfLife: 15 },
         { shift: { centralization: between(r, 0.1, 0.25) }, halfLife: 30 },
+        { shift: { openness: -between(r, 0.1, 0.2) }, halfLife: 25 },
       ],
     }),
   },
@@ -100,6 +106,7 @@ export const HINGE_EVENT_TYPES: IHingeEventType[] = [
         shifts: [
           { shift: { trendGrowth: -between(r, 0.004, 0.01) }, halfLife: 20 },
           { shift: { centralization: between(r, 0.1, 0.3) }, halfLife: 20 },
+          { shift: { openness: -between(r, 0.15, 0.3) }, halfLife: 20 },
         ],
       };
     },
@@ -139,6 +146,7 @@ export const HINGE_EVENT_TYPES: IHingeEventType[] = [
       shifts: [
         { shift: { trendGrowth: between(r, 0.003, 0.008) }, halfLife: 20 },
         { shift: { giniBase: between(r, 0.02, 0.04) }, halfLife: 30 },
+        { shift: { openness: between(r, 0.15, 0.3) }, halfLife: 30 },
       ],
     }),
   },
@@ -146,7 +154,7 @@ export const HINGE_EVENT_TYPES: IHingeEventType[] = [
     id: 'transport', name: 'Revolución del transporte',
     baseRate: 0.01, instabilitySensitivity: -0.5,
     draw: r => ({
-      shifts: [{ shift: { mobility: between(r, 0.008, 0.016), trendGrowth: 0.002 }, halfLife: 40 }],
+      shifts: [{ shift: { mobility: between(r, 0.008, 0.016), trendGrowth: 0.002, openness: 0.05 }, halfLife: 40 }],
     }),
   },
 ];

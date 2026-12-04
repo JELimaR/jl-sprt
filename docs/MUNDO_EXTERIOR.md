@@ -72,13 +72,19 @@ si el mismo evento pasó hace menos de 8 años.
 |---|---|---|---|---|
 | Crisis económica | 3.5 % | k = 2 | −6 a −15 % del producto, −0.08 a −0.15 de estabilidad | Crecimiento −0.2 a −0.6 pp (12 años) |
 | Auge (industrialización o recursos) | 2 % | k = −1 | — | Crecimiento +0.6 a +1.4 pp (20); centralización +0.15 a +0.35, desigualdad +0.01 a +0.04, movilidad (35) |
-| Quiebre institucional | 2.5 % | k = 3 | −1 a −5 %, −0.15 a −0.3 de estabilidad | Crecimiento y estabilidad de base abajo (15); centralización arriba (30) |
-| Conflicto armado interno | 0.6 % | k = 4 | −8 a −20 %, −0.25 a −0.4; mortalidad y emigración extra 2–6 años | Crecimiento −0.4 a −1 pp (20); centralización arriba (20) |
+| Quiebre institucional | 2.5 % | k = 3 | −1 a −5 %, −0.15 a −0.3 de estabilidad | Crecimiento y estabilidad de base abajo (15); centralización arriba (30); apertura −0.1 a −0.2 (25) |
+| Conflicto armado interno | 0.6 % | k = 4 | −8 a −20 %, −0.25 a −0.4; mortalidad y emigración extra 2–6 años | Crecimiento −0.4 a −1 pp (20); centralización arriba (20); apertura −0.15 a −0.3 (20) |
 | Epidemia | 1.2 % | — | Mortalidad extra 3–12 ‰ por 1–2 años | — |
 | Reforma descentralizadora | 1.2 % | k = −1 | +0.04 de estabilidad | Centralización −0.3 a −0.6 (45) |
 | Reforma social | 1.5 % | k = −1 | +0.05 | Desigualdad −0.03 a −0.07, estabilidad de base +0.04 (45) |
-| Apertura económica | 1.5 % | k = −0.5 | 0 a −3 % | Crecimiento +0.3 a +0.8 pp (20); desigualdad +0.02 a +0.04 (30) |
-| Revolución del transporte | 1 % | k = −0.5 | — | Movilidad +0.8 a +1.6 pp, crecimiento +0.2 pp (40) |
+| Apertura económica | 1.5 % | k = −0.5 | 0 a −3 % | Crecimiento +0.3 a +0.8 pp (20); desigualdad +0.02 a +0.04 (30); apertura +0.15 a +0.3 (30) |
+| Revolución del transporte | 1 % | k = −0.5 | — | Movilidad +0.8 a +1.6 pp, crecimiento +0.2 pp, apertura +0.05 (40) |
+
+La **apertura** (0–1, base 0.5) es parte del régimen: cuánto comercia, viaja y mira
+afuera el país. Hoy no toca la economía; acelera la llegada de la tecnología y habilita
+el mercado internacional (§6). Sus corrimientos se sortean después de los demás de cada
+evento, así que agregarla no cambió ninguna corrida del país (verificado: población,
+ingreso, Gini y eventos a 2400 idénticos en 6 semillas).
 
 Las crisis se encadenan solas: una crisis baja la estabilidad y eso hace más probables
 el quiebre institucional y el conflicto.
@@ -153,7 +159,73 @@ entre 0.27 y 1.23.
 
 ---
 
-## 6. Lo que falta
+## 6. Tecnología, comunicación y globalización
+
+Código: `src/World/Technology/technology.ts`; el acceso de cada país lo lleva `Polity`
+(`technology`, y en los indicadores `technology` y `worldTechnology`).
+
+En 2220 nadie veía los partidos anteriores de su rival ni tenía con qué analizarlos, ni
+iba a buscar jugadores al otro lado del océano. Eso no es un guion con fechas: el mundo
+**inventa** cuando el ingreso de la frontera mundial cruza un umbral, y cada país
+**recibe** lo inventado con atraso.
+
+**Tres ejes** (0–1, la parte de sus hitos que ya existe; cada hito se completa entre su
+umbral y 1.25 veces el umbral, ≈ 15 años):
+
+| Eje | Hitos (umbral de la frontera) | Con frontera 10 en 2180 y +1.5 %/año |
+|---|---|---|
+| Medios | radio (14.5), televisión (22.8), grabación de video (33), internet (48) | ~2205, ~2235, ~2260, ~2285 |
+| Transporte | motor (12.5), aviación comercial (21), aviación masiva (28.5) | ~2195, ~2230, ~2250 |
+| Datos | estadística básica (8), análisis de video (35.6), datos por computadora (41.5), seguimiento (56) | ya está, ~2265, ~2275, ~2295 |
+
+**Llegada a cada país:** cada año el acceso se acerca a lo inventado una fracción
+0.15 · (0.3 + 0.7·apertura) · (0.4 + 0.6·min(1, ingreso relativo / 0.6)): 0.15 para uno
+rico y abierto (vida media ~4 años), 0.018 para uno pobre y cerrado (~38 años). Nunca
+pasa lo inventado. Al empezar, el país tiene lo inventado × (0.5 + 0.5·min(1, ingreso
+relativo / 0.6)).
+
+**Lo que acota:**
+
+- **Lo que se sabe del rival** (jl-sprt-core `IInformationAccess`, lo fija `SportWorld`
+  en los cuerpos técnicos de la institución al registrar su dirigencia y al abrir cada
+  temporada):
+  - partidos anteriores del rival que se pueden estudiar: 1 + 19·suave(medios, 0.45,
+    0.95), redondeado. Sin grabación, 1 (el que se vio); la televisión agrega poco; la
+    grabación, casi todo; 20 con internet;
+  - techo de la calidad de la información del rival: 0.25 + 0.45·medios + 0.3·datos.
+- **Alcance del scouting** (hasta que haya coordenadas): la propia aglomeración sin
+  transporte a motor (transporte < 0.2), el país, el continente (≥ 0.55, aviación
+  comercial), el mundo (≥ 0.85, aviación masiva). `SportWorld.scoutingRangeFor`.
+- **Prácticas:** el análisis del rival necesita medios ≥ 0.3 (algo de televisión); el
+  scouting, transporte ≥ 0.2; el mercado internacional, transporte ≥ 0.4 y apertura
+  ≥ 0.3. `SportWorld.isPracticeAllowed`; lo usan las decisiones de adopción (paso 7).
+
+Umbrales, pesos y velocidades fijados al diseñar (los hitos caen cerca de las fechas del
+mundo real corridas 280 años); no hay datos con que calibrarlos.
+
+**Lo medido** (país del CSV hacia atrás a 2180, 12 semillas, 2180–2300; mediana y
+rango del primer año):
+
+| País | Televisión (medios ≥ 0.45) | Video (≥ 10 partidos) | Scouting continental | Scouting mundial | En 2300: partidos / techo / apertura |
+|---|---|---|---|---|---|
+| Por defecto (ingreso 0.3 de la frontera, apertura 0.5) | 2263 (2258–2271) | 2285 (2279–2293) | 2251 (2248–2259) | 2270 (2266–2283) | 15–19 / 0.79–0.87 / 0.27–0.80 |
+| Rico y abierto (0.6, 0.8) | 2256 (2254–2262) | 2278 (2277–2285) | 2246 (2245–2250) | 2265 (2264–2270) | 19–20 / 0.86–0.89 / 0.57–1 |
+| Pobre y cerrado (0.12, 0.2) | 2271 (2266–2279) | 2295 (2288–nunca) | 2260 (2255–2267) | 2285 (2273–nunca) | 9–18 / 0.70–0.83 / 0–0.47 |
+
+Lo inventado en el mundo: 2210 medios 0.06, transporte 0.33; 2240 medios 0.31,
+transporte 0.59; 2260 medios 0.5, transporte 0.91; 2280 medios 0.75, datos 0.56; 2300
+medios 1, datos 0.81. El país pobre y cerrado llega a la grabación de video 10 a 20 años
+después que el rico; en algunas semillas, no llega antes de 2300.
+
+
+**Falta:** que la apertura toque la economía (alcance a la frontera, desigualdad); que
+los medios muevan la popularidad (hoy la llegada a un medio masivo es un evento del
+deporte sin relación con la tecnología); el mercado internacional de jugadores (etapa 3)
+y la distancia real cuando haya coordenadas.
+
+---
+
+## 7. Lo que falta
 
 - **Varios países y continentes**, con migración entre ellos (hoy la internacional es un
   número neto contra un exterior sin modelo) y una frontera mundial que no sea exógena.

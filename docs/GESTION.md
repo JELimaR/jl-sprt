@@ -158,6 +158,10 @@ Nadie ve el valor real:
   ruido y sesgos) y le informa al director.
 - El **director** suma su propia observación (su capacidad de evaluación y sus sesgos) y,
   con una red de captación (si la época la tiene), estima jugadores de otras instituciones.
+- Lo que se puede saber depende de la **tecnología del país** (`MUNDO_EXTERIOR.md` §6):
+  cuántos partidos anteriores del rival estudia el cuerpo técnico y con qué techo de
+  calidad, hasta dónde llega el scouting (la ciudad, el país, el continente, el mundo) y
+  qué prácticas se pueden adoptar (análisis del rival, scouting, mercado internacional).
 - Los **resultados** se comparan con una **expectativa** de la temporada: perder con un
   plantel que se estimaba campeón pesa distinto que perder con uno que se estimaba de
   mitad de tabla.

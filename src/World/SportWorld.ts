@@ -1,5 +1,5 @@
 import { JCalendar } from "jl-calendar";
-import { AnySportProfile, createRandomSource, type IRandomSource } from "jl-sprt-core";
+import { AnySportProfile, createRandomSource, FULL_INFORMATION_ACCESS, type IInformationAccess, type IRandomSource } from "jl-sprt-core";
 import { RankingStore } from "../JSportModule/Ranking/RankingStore";
 import { Confederation } from "../JSportModule/data/Entities/Confederation";
 import { Federation } from "../JSportModule/data/Entities/Federation";
@@ -11,7 +11,8 @@ import { teamsAssign } from "../Tournament/teamsAssign";
 import { AdvanceAll } from "../Tournament/Advance";
 import { ProfilesFactory } from "jl-sprt-match";
 import { Polity } from "./Polity/Polity";
-import { SportState } from "./Sport/SportState";
+import { SportState, type PracticeId } from "./Sport/SportState";
+import { ITechnologyLevels, ScoutingRange, informationAccessOf, practiceAllowed, scoutingRangeOf } from "./Technology/technology";
 import {
   IInstitutionDecider, IInstitutionManagement, IManagementAction, IManagementRecord, ManagementActionHandler,
   PASSIVE_DECIDER, SeasonPhase,
@@ -183,11 +184,57 @@ export class SportWorld {
     const m: IInstitutionManagement = { institutionId, polityId: opts.polityId, president: opts.president };
     this._management.set(institutionId, m);
     this.startTenure(institutionId, 'president', opts.president);
+    this.applyInformationAccess(institutionId);
     return m;
   }
 
   getInstitutionManagement(institutionId: string): IInstitutionManagement | undefined {
     return this._management.get(institutionId);
+  }
+
+  // ==========================================================================
+  // Tecnología: lo que una institución puede saber y alcanzar (la de su país)
+  // ==========================================================================
+
+  /** La tecnología que llegó al país de la institución (sin país, no se sabe). */
+  technologyOf(institutionId: string): ITechnologyLevels | undefined {
+    const polityId = this._management.get(institutionId)?.polityId;
+    return polityId ? this._polities.get(polityId)!.technology : undefined;
+  }
+
+  /** Lo que su cuerpo técnico puede saber del rival. Sin país: sin límites de época. */
+  informationAccessFor(institutionId: string): IInformationAccess {
+    const t = this.technologyOf(institutionId);
+    return t ? informationAccessOf(t) : FULL_INFORMATION_ACCESS;
+  }
+
+  /** Hasta dónde puede buscar jugadores. Sin país: el mundo. */
+  scoutingRangeFor(institutionId: string): ScoutingRange {
+    const t = this.technologyOf(institutionId);
+    return t ? scoutingRangeOf(t) : 'world';
+  }
+
+  /** ¿La tecnología y la apertura de su país le permiten adoptar la práctica? */
+  isPracticeAllowed(institutionId: string, practice: PracticeId): boolean {
+    const polityId = this._management.get(institutionId)?.polityId;
+    if (!polityId) return true;
+    const p = this._polities.get(polityId)!;
+    return practiceAllowed(practice, p.technology, p.regime().openness);
+  }
+
+  /**
+   * Fija en los cuerpos técnicos de la institución (todas sus categorías) lo que su
+   * época les deja saber del rival. Se aplica al registrar su dirigencia y al abrir
+   * cada temporada.
+   */
+  private applyInformationAccess(institutionId: string): void {
+    const inst = this._institutions.get(institutionId);
+    if (!inst || !this._management.get(institutionId)?.polityId) return;
+    const access = this.informationAccessFor(institutionId);
+    for (const team of inst.teams) {
+      const coaching = (team as { coaching?: { setInformationAccess?: (a: IInformationAccess) => void } }).coaching;
+      coaching?.setInformationAccess?.(access);
+    }
   }
 
   /** ¿La institución puede tener director deportivo? Solo si su deporte ya es profesional en su país. */
@@ -404,6 +451,7 @@ export class SportWorld {
    */
   openSeasonTournaments(profileFor?: (federation: Federation) => AnySportProfile): void {
     this._tournaments = new Map();
+    for (const id of this._management.keys()) this.applyInformationAccess(id);
     this.getFederations().forEach((fed) => {
       const creators = fed.createTournamentList();
       if (creators.length === 0) return;
