@@ -90,6 +90,18 @@ export const COACH_MARKET = {
   moveMargin: 1.1,
   /** Temporadas que un entrenador libre sigue en el mercado. */
   freeSeasons: 3,
+  /**
+   * Al vencer el contrato del de la primera, si cumplió (evaluación arriba de la mitad del
+   * umbral de despido) se lo renueva, salvo que un candidato parezca mejor por estos puntos.
+   */
+  upgradeMargin: 5,
+  /** En las demás categorías (sin evaluación por resultados), puntos a favor del que está. */
+  statusQuo: 3,
+  /**
+   * Cuánto de la sorpresa (resultado contra lo esperado) le atribuye al entrenador quien
+   * decide con capacidad de evaluar 100: el resto sabe que es suerte. Con 0, todo.
+   */
+  luckDiscount: 0.5,
 };
 
 /** El despido (Coaches.ts §despido): parámetros de diseño. */
@@ -146,6 +158,14 @@ export function dismissalThreshold(d: IDirector, o: { project: boolean; pressure
   const patience = clamp(d.personality.patience + (o.project ? D.project : 0) - D.pressure * o.pressure, 0, 1.5);
   const cost = D.costPerSeason * Math.max(0, o.remainingSeasons) * (0.5 + d.capacities.financialManagement / 100);
   return D.base + D.patience * patience + cost;
+}
+
+/**
+ * La parte de la sorpresa que quien decide le atribuye al entrenador: el que sabe evaluar
+ * descuenta la suerte (una temporada de liga tiene mucha); el que no, lee el resultado solo.
+ */
+export function attributedSurprise(d: IDirector, surprise: number): number {
+  return surprise * (1 - COACH_MARKET.luckDiscount * clamp(d.capacities.playerEvaluation, 0, 100) / 100);
 }
 
 /** Lo esperado de una institución: la parte de las demás que estima más débiles (0–1). */

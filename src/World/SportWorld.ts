@@ -24,7 +24,7 @@ import {
 } from "./Management/Economy";
 import { applySquadRenewal, type ISquadRenewalRecord } from "./Management/squadRenewal";
 import { facilitiesOf } from "./Management/practices";
-import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, expectedPerformance, positionValue, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
+import { COACH_MARKET, coachAge, coachCandidates, coachSalary, drawCoach, attributedSurprise, expectedPerformance, positionValue, updateCoachEvaluation, type ICoach, type ICoachTenure, type IInstitutionProject } from "./Management/Coaches";
 import { estimatedSeniorStrength, type ICoachShortlistEntry } from "./Management/coachDecider";
 import { initialAmbience, playerHype, pressureOf, updateAmbience, type IAmbience } from "./Management/mediaAmbience";
 import { practiceGate } from "./Sport/practiceDiffusion";
@@ -592,9 +592,9 @@ export class SportWorld {
       if (!peers.length) continue;
       const r = this._random.fork(`expectation-${this._currentSeason}-${id}`);
       const d = sportingDecisionMaker(m);
-      const own = estimatedSeniorStrength(this, id, d, r.fork(id));
+      const own = estimatedSeniorStrength(this, id, d, r.fork(id), id);
       if (own === undefined) continue;
-      const others = peers.map((p) => estimatedSeniorStrength(this, p.institutionId, d, r.fork(p.institutionId))).filter((x): x is number => x !== undefined);
+      const others = peers.map((p) => estimatedSeniorStrength(this, p.institutionId, d, r.fork(p.institutionId), id)).filter((x): x is number => x !== undefined);
       this._expectations.set(id, expectedPerformance(own, others));
     }
   }
@@ -606,7 +606,8 @@ export class SportWorld {
       const t = this.currentCoachTenure(id, 'S');
       const m = this._management.get(id);
       if (perf === undefined || !t || !m || t.from > this._currentSeason) continue;
-      t.evaluation = updateCoachEvaluation(t.evaluation, perf - expected, sportingDecisionMaker(m).judgment.recency);
+      const d = sportingDecisionMaker(m);
+      t.evaluation = updateCoachEvaluation(t.evaluation, attributedSurprise(d, perf - expected), d.judgment.recency);
     }
   }
 

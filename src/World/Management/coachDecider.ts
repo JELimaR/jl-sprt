@@ -5,7 +5,7 @@ import { evaluationNoise, sportingDecisionMaker, type IDirector } from "./Direct
 import {
   COACH_DISMISSAL, COACH_MARKET, coachAge, coachCandidates, contractLengthOf, dismissalThreshold, estimateCoach, type ICoach,
 } from "./Coaches";
-import { MEDIA_VISIBILITY } from "./mediaAmbience";
+import { MEDIA_VISIBILITY, mediaBias } from "./mediaAmbience";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
 import { levelFromSpending } from "./Squads";
 
@@ -65,15 +65,29 @@ const median = (xs: number[]) => {
 
 /**
  * La fuerza de la primera de una institución según una persona: la valoración media de su
- * plantel con el ruido de su capacidad de evaluar (un tercio del de un jugador: ve al equipo).
+ * plantel con el ruido de su capacidad de evaluar (un tercio del de un jugador: ve al equipo)
+ * y con sus sesgos: la fama que los medios le dan a cada jugador (según su susceptibilidad)
+ * y, en la propia (`ownInstitutionId`), su sesgo por los de la casa. Así, quien sobrevalora
+ * lo suyo espera más de lo que el plantel da, y se lo cobra al entrenador.
  */
-export function estimatedSeniorStrength(world: SportWorld, institutionId: string, d: IDirector, random: IRandomSource): number | undefined {
+export function estimatedSeniorStrength(
+  world: SportWorld, institutionId: string, d: IDirector, random: IRandomSource, ownInstitutionId?: string,
+): number | undefined {
   const inst = world.getInstitution(institutionId);
   const S = inst ? CLUB_SPORTS[inst.sport as keyof typeof CLUB_SPORTS] : undefined;
   const team = inst?.getTeam('S') as unknown as { squad?: { members: IClubPlayer[] } } | undefined;
   if (!S || !team?.squad?.members.length) return undefined;
-  const m = team.squad.members.reduce((a, p) => a + bestSlot(S, p).rating, 0) / team.squad.members.length;
-  return m + (evaluationNoise(d) / 3) * gauss(random.next);
+  const members = team.squad.members;
+  const season = world.currentSeason;
+  const media = ownInstitutionId ? world.mediaLevelFor(ownInstitutionId) : 0;
+  const pressure = ownInstitutionId ? world.pressureFor(ownInstitutionId) : 0;
+  let total = 0;
+  for (const p of members) {
+    const hype = mediaBias(d, { media, pressure, visibility: 1, hype: world.playerHype(p.id, season), family: 'physical' });
+    const origin = institutionId === ownInstitutionId && world.homegrownOf(p.id) === institutionId ? d.judgment.originBias : 0;
+    total += bestSlot(S, p).rating + hype + origin;
+  }
+  return total / members.length + (evaluationNoise(d) / 3) * gauss(random.next);
 }
 
 export function proposeCoachDecisions(
@@ -133,7 +147,14 @@ export function proposeCoachDecisions(
     }
     if (tenure.contractUntil <= season) {
       const ranking = shortlist();
-      const value = look(current, true) + (opts.perfectInformation ? 0 : COACH_MARKET.continuity * d.personality.commitment);
+      let value = look(current, true);
+      if (!opts.perfectInformation) {
+        // Si cumplió, se lo renueva salvo que alguien parezca claramente mejor; en las demás
+        // categorías (sin resultados que evaluar), el que está tiene una ventaja fija.
+        value += COACH_MARKET.continuity * d.personality.commitment;
+        const satisfied = c === 'S' && tenure.evaluation > -0.5 * dismissalThreshold(d, { project: project !== undefined, pressure, remainingSeasons: 0 });
+        value += c === 'S' ? (satisfied ? COACH_MARKET.upgradeMargin : 0) : COACH_MARKET.statusQuo;
+      }
       if (!ranking.length || ranking[0].estimated <= value) out.push({ kind: 'renew-coach', category: c, contractUntil, estimated: value });
       else out.push({ kind: 'release-coach', category: c, exit: 'replaced' }, { kind: 'search-coach', category: c, ranking, contractUntil });
       continue;

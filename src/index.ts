@@ -106,7 +106,7 @@ export {
 export { PRACTICE_DECIDER } from './World/Management/practiceDecider';
 export {
   COACH_MARKET, COACH_DISMISSAL, coachQuality, drawCoach, coachCandidates, estimateCoach, contractLengthOf, coachAge,
-  positionValue, coachSalary, updateCoachEvaluation, dismissalThreshold, expectedPerformance,
+  positionValue, coachSalary, updateCoachEvaluation, attributedSurprise, dismissalThreshold, expectedPerformance,
   type ICoach, type ICoachTenure, type IInstitutionProject,
 } from './World/Management/Coaches';
 export {

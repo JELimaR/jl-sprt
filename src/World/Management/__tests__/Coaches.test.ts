@@ -10,7 +10,7 @@ import { Town } from "../../../JSportModule";
 import { drawDirector } from "../Directors";
 import {
   COACH_MARKET, coachCandidates, coachQuality, contractLengthOf, dismissalThreshold, drawCoach, estimateCoach, expectedPerformance,
-  positionValue, updateCoachEvaluation,
+  positionValue, updateCoachEvaluation, attributedSurprise,
 } from "../Coaches";
 import { coachDecider } from "../coachDecider";
 
@@ -127,6 +127,10 @@ describe("evaluación, despido y mercado de entrenadores", () => {
     expect(updateCoachEvaluation(-0.4, 0.5, 0.2)).toBeCloseTo(-0.22);
     expect(expectedPerformance(50, [40, 45, 55, 60])).toBe(0.5);
     expect(positionValue(2, "S")).toBeGreaterThan(positionValue(2, "S23"));
+    // Quien sabe evaluar descuenta la suerte; quien no, lee el resultado solo.
+    const ev = (x: number) => ({ ...d, capacities: { ...d.capacities, playerEvaluation: x } });
+    expect(attributedSurprise(ev(0), -0.4)).toBeCloseTo(-0.4);
+    expect(attributedSurprise(ev(100), -0.4)).toBeCloseTo(-0.2);
   });
 
   const world2 = () => {
