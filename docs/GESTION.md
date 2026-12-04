@@ -372,55 +372,84 @@ Falta: dentro de la temporada, la reserva como lugar para sumar minutos y la fue
 cuando faltan jugadores en la primera; y la medición con liga (paso 8).
 
 
-### 6.2 Entrenadores (hecho, etapa 2 paso 1)
+**Contratos de los jugadores** (`src/World/Management/PlayerContracts.ts`; etapa 2). Solo con
+profesionalismo: antes, los jugadores son amateurs (sin contrato ni salario). Los de la
+primera tienen contrato; los de las formativas firman el primero al llegar a la primera. La
+duración la ofrece el club (1 a 5 temporadas, ≈ 2.5): más larga a quien más valora (contra
+la media de su primera), algo más el primer contrato de un juvenil, más corta desde los 30
+(33+: 2 como mucho), más larga para los jóvenes en un proyecto de desarrollo, con el ruido
+de la negociación. El salario es el gasto en plantel repartido entre los puestos, corrido
+por lo que se lo valora. Al vencer, si no se lo elige, se va libre; dejarlo ir antes cuesta
+lo que queda del contrato, de la caja, y por eso pesa a su favor al armar la primera (1.5
+puntos por temporada que queda, más para quien cuida la plata). Falta: que el jugador elija
+(aceptar, pedir más, irse), con el mercado de la etapa 3.
+
+### 6.2 Entrenadores (hecho, etapa 2 pasos 1 y 2)
 
 `src/World/Management/Coaches.ts`, `coachDecider.ts` (decisor `COACH_DECIDER`); jl-sprt-match
 `createCoachingStaff`.
 
 - **Personas:** cada entrenador principal es una persona del mundo con un nivel; su perfil
   (capacidades, atención, juicio) y su estilo salen de su id, así es el mismo en cualquier
-  institución. Lo que vale es la media de sus capacidades. Al crear la dirigencia, los
-  entrenadores que ya están quedan registrados con contratos escalonados (1 a 3
-  temporadas).
-- **Mercado** (generado hasta la etapa 3): 4 candidatos para la primera, 3 para la
-  reserva y 2 para cada formativa, con nivel N(base, 8²); la base es 50, 46 y 42, y sube
-  3 puntos por cada vez que se duplica el gasto en plantel respecto de la mediana del país
-  (±6).
-- **Decidir:** cuando vence un contrato o el entrenador cumple 70, quien decide lo deportivo
-  estima al que está (lo conoce: ruido × 0.6) más 2·compromiso puntos de continuidad, y a
-  cada candidato con el ruido de su capacidad de evaluar; al de la primera le suma la
-  fama que le dan los medios (§5.1). Se queda con el mejor estimado. El contrato dura
-  1 + 2·paciencia temporadas (1 a 3).
-- **Cambiar de entrenador** es cambiar de cuerpo técnico (`replaceStaff` del core): el nuevo
-  no sabe nada del plantel ni de los rivales y trae su estilo.
+  institución. Lo que vale es la media de sus capacidades. Cambiar de entrenador es cambiar
+  de cuerpo técnico (`replaceStaff` del core): el nuevo no sabe nada del plantel ni de los
+  rivales y trae su estilo.
+- **Proyecto y contrato:** quien decide arma un proyecto con el entrenador que contrata para
+  la primera con probabilidad capacidad de planificar / 100: de **desarrollo** si es paciente
+  o prefiere a los de la casa, de **competencia** si no; de 3 a 5 temporadas. El contrato
+  dura lo que el proyecto. Sin proyecto (y en las demás categorías), contratos de 1 o 2
+  temporadas según la paciencia.
+- **Expectativa:** al empezar la temporada, quien decide estima la fuerza de su primera y la
+  de las demás del país, con su ruido y con sus sesgos (la fama de los jugadores; en la
+  propia, su preferencia por los de la casa), y espera el puesto que eso da. En un proyecto
+  de desarrollo espera menos al principio (−0.25 de la tabla) y lo mismo al final.
+- **Evaluación:** al cerrar, el resultado contra lo esperado, del que quien sabe evaluar
+  descuenta la suerte (con evaluación 100, la mitad; con 0, nada), se acumula con su memoria
+  (`recency`).
+- **Despido**, al cierre o **a mitad de temporada** (`midSeasonReview`, con la tabla
+  parcial): si la evaluación cae debajo del umbral. El umbral sube con la paciencia, con un
+  proyecto en curso con ese entrenador y con el **costo** (lo que queda del contrato, que se
+  paga de la caja: el salario es una parte de los ingresos al firmar, 4 % en la primera);
+  baja con la presión del ambiente; a mitad de temporada, un poco más alto. El que llega a
+  mitad de temporada asume en el momento (libres o generados).
+- **Renovación:** al vencer el contrato, al de la primera que cumplió se lo renueva salvo que
+  alguien parezca 5 puntos mejor; en las demás categorías, el que está tiene 3 puntos de
+  ventaja.
+- **Mercado entre instituciones:** los candidatos de una vacante son los entrenadores libres
+  del país, los de otras instituciones del país cuyo contrato vence (o recién renovado), los
+  de las otras categorías de la propia (ascenso interno) y los generados (los que empiezan:
+  4 para la primera, 3 para la reserva, 2 para cada formativa, nivel N(50, 46 o 42, 8²),
+  más con más gasto en plantel). Los puestos se cubren del más atractivo al menos
+  (reputación × categoría); un entrenador con trabajo acepta si el lugar nuevo vale 10 % más.
+  El que se va abre una vacante que su institución cubre en la misma ronda. Un libre sigue
+  en el mercado tres temporadas.
 
-**Medido** (handball, simulación de club del §8.1 con el club eligiendo a sus entrenadores
-y las rivales con entrenadores fijos de nivel 50; 3 semillas, temporadas 11–30):
+**Medido** (handball, simulación de club del §8.1; el club y las nueve rivales eligen
+entrenadores en un mercado común, las rivales con su dirigencia sorteada; 3 semillas,
+temporadas 11–30):
 
-| Quien decide | Entrenador de la primera | De las formativas | Cambios por temporada | Nivel de la primera | Puntos |
-|---|---|---|---|---|---|
-| Valores reales | 67.6 | 61.0 | 0.6 | 54.7 | 67 % |
-| Hábil (evaluación 85) | 65.9 | 59.6 | 0.8 | 54.0 | 59 % |
-| Realista (50) | 65.0 | 57.5 | 1.1 | 53.7 | 56 % |
-| Terca (30, compromiso 0.95) | 64.7 | 55.8 | 1.3 | 53.8 | 55 % |
-| Entrenadores fijos (50) | 50 | 50 | 0 | 53.4 | 49 % |
+| Quien decide en el club | Puntos | Entrenador de la primera | Duración en la primera | Salidas de la primera (sin renovar / despidos / se fue) |
+|---|---|---|---|---|
+| Valores reales | 65 % | 72 | 3.7 | 14 / 0 / 3 |
+| Hábil (evaluación 85, paciencia 0.7) | 59 % | 70 | 4.1 | 13 / 3 / 3 |
+| Terca (evaluación 30, compromiso 0.95) | 57 % | 65 | 2.5 | 15 / 14 / 1 |
+| Realista (50, paciencia 0.5) | 53 % | 70 | 2.8 | 15 / 11 / 1 |
+| Impaciente (paciencia 0) | 44 % | 64 | 1.6 | 30 / 28 / 2 (13 a mitad de temporada) |
 
-- **Ahora la dirección se nota:** la hábil saca 59 % de los puntos y la terca 55 %, y la
-  hábil queda arriba en las tres semillas (con los planteles solos, §8.1, no había
-  diferencia que se repitiera). El entrenador pesa sobre todo en los partidos: 15 puntos
-  más de entrenador valen unos 7 puntos porcentuales en la tabla.
-- **Casi no pesa en la formación:** con entrenadores de 57–61 en las formativas en lugar de
-  50, los niveles de cada categoría son prácticamente los mismos (±0.3). En el core, lo que
-  forma es sobre todo el entrenamiento (`teachingSkill`, el asistente, las instalaciones);
-  el principal aporta poco. Queda para el paso 3 (ayudantes).
-- **El terco cambia más de lo que se esperaba** (1.3 por temporada, aunque se aferra al que
-  está): evalúa mal, y entre candidatos con mucho ruido alguno siempre parece mejor
-  (maldición del ganador, como con los jugadores).
-- **Lo que no se parece a lo real:** los entrenadores de las formativas suben sin techo
-  (61 con valores reales, contra una base de mercado de 42): se queda el mejor que pasó en
-  30 años porque nadie se lo lleva. Falta que los buenos se vayan a instituciones más
-  grandes (mercado de entrenadores entre instituciones) y el despido (paso 2). Los cambios
-  por temporada (0.6–1.3 en seis categorías) todavía no tienen despidos.
+- **La dirección pesa:** de la impaciente a la hábil hay 15 puntos porcentuales. La hábil
+  supera a la terca en dos de tres semillas (65–61, 67–62; en la tercera, 46–47).
+- **La paciencia es lo que más pesa:** cambiar seguido cuesta (cada cuerpo técnico nuevo
+  empieza sin saber nada) y los despidos a mitad de temporada no arreglan la temporada.
+- **Las rivales** (dirigencias sorteadas): 2.5 temporadas de media en la primera, del orden
+  de la permanencia en las ligas grandes (1.5–2.5 años). Pero los despidos son pocos (10 %
+  de las salidas; en las ligas reales, la mayoría): casi todos se van al vencer el contrato
+  sin renovar, que es un despido al cierre con otro nombre. Falta calibrar el umbral.
+- Antes de los proyectos y de la renovación por cumplimiento, la media de las rivales era
+  1.8 y el 78 % de las salidas eran no renovaciones por la maldición del ganador (siempre
+  algún candidato parece mejor).
+- **Casi no pesa en la formación** (paso 1): con mejores entrenadores en las formativas,
+  los niveles de cada categoría son casi los mismos. En el core forma sobre todo el
+  entrenamiento; queda para el paso 3 (ayudantes).
 
 ---
 

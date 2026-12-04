@@ -227,7 +227,15 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
   tres semillas (con valores reales, 67 %; con entrenadores fijos, 49 %). El principal casi
   no pesa en la formación. Falta: que los buenos entrenadores se vayan a instituciones más
   grandes (hoy, en las formativas, se acumula el mejor que pasó).
-- **Paso 2: evaluación, despido y mercado de entrenadores.**
+- **Paso 2, hecho: evaluación, despido, proyectos, contratos y mercado de entrenadores**
+  (`GESTION.md` §6.1 contratos de jugadores, §6.2). Lo pedido después: los contratos no son
+  por temporada (el de la primera dura lo que el proyecto que se arma con el entrenador; los
+  jugadores tienen contratos negociados, de 1 a 5 temporadas) y puede haber despidos
+  anticipados (revisión a mitad de temporada). Medido: de la dirigencia impaciente a la
+  hábil, 44 % a 59 % de los puntos; las rivales duran 2.5 temporadas en la primera; los
+  despidos son pocos (10 % de las salidas): falta calibrar el umbral. Falta: la revisión de
+  mitad de temporada en el calendario del mundo (hoy la llama la simulación de club) y que
+  el jugador elija su contrato (etapa 3). Lo que se diseñó:
   - *Expectativa:* al empezar la temporada, quien decide estima la fuerza de su primera y
     la de las demás del país (con su ruido) y espera el puesto que eso da. Al cerrar, el
     resultado contra lo esperado se acumula en una evaluación del entrenador con la
