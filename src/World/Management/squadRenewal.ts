@@ -74,7 +74,16 @@ export interface ISquadRenewalRecord {
   /** Jugadores que se fueron con contrato vigente, y lo que se pagó por eso. */
   releasedUnderContract: number;
   contractCost: number;
+  /** Lo que valen de verdad (media) los que ficha y los de la primera que deja ir (para medir). */
+  signedRating?: number;
+  releasedSeniorRating?: number;
 }
+
+/**
+ * Desvío de la valoración de un jugador por punto de desvío en cada capacidad: la valoración
+ * combina varias capacidades y sus errores, independientes, se compensan en parte (≈ 1/√6).
+ */
+const RATING_NOISE = 0.4;
 
 const CANDIDATES_PER_SLOT: Record<ScoutingRange, number> = { agglomeration: 0.5, country: 1, continent: 2, world: 3 };
 
@@ -164,6 +173,17 @@ export function proposeSquadRenewal(
     const b = world.playerBelief(institutionId, p.id);
     return b ? { ...p.system.capacities, ...b.mean } : undefined;
   };
+  const sdD = evaluationNoise(decider);
+  /** Desvío de lo que estima combinando su mirada con la del cuerpo técnico. */
+  const combinedSd = (coachSpread: number, withCoach: boolean) => {
+    if (!withCoach) return sdD;
+    const wc = 1 / Math.max(coachSpread, 0.5) ** 2, wd = 1 / sdD ** 2;
+    return 1 / Math.sqrt(wc + wd);
+  };
+  const beliefSd = (p: IClubPlayer) => {
+    const b = world.playerBelief(institutionId, p.id);
+    return b ? (b.sd.physical + b.sd.technical + b.sd.cognitive + b.sd.psychological) / 4 : undefined;
+  };
   const est = random.fork('estimates');
   const players = new Map<string, IClubPlayer>();
   const views: ISquadPlayerView[] = [];
@@ -179,6 +199,7 @@ export function proposeSquadRenewal(
       views.push({
         player: p, age, category: c, homegrown, wasSenior: c === 'S',
         contractRemaining: contract && contract.institutionId === institutionId ? contract.until - world.currentSeason : undefined,
+        uncertainty: RATING_NOISE * (beliefSd(p) ?? combinedSd(spread, coachEst?.[p.id] !== undefined)),
         estimate: opts.perfectInformation ? { ...p.system.capacities }
           : withMedia(believed(p) ?? combinedEstimate(decider, p.system.capacities, age, homegrown, familyOf, est.fork(`dir-${p.id}`).next,
             coachEst?.[p.id] ? { estimate: coachEst[p.id], spread } : undefined), p, MEDIA_VISIBILITY[c]),
@@ -206,12 +227,7 @@ export function proposeSquadRenewal(
   const scoutSpread = senior?.coaching?.scoutingSpread?.() ?? 0;
   const scoutSpreadKnown = () => scoutEst !== undefined;
   const rawEstimates = new Map<string, Record<string, number>>();
-  const sdMarket = (() => {
-    const sdD = evaluationNoise(decider);
-    if (!scoutSpreadKnown()) return sdD;
-    const wc = 1 / Math.max(scoutSpread, 0.5) ** 2, wd = 1 / sdD ** 2;
-    return 1 / Math.sqrt(wc + wd);
-  })();
+  const sdMarket = combinedSd(scoutSpread, scoutSpreadKnown());
   const market: ISquadPlayerView[] = candidates.map((p) => {
     players.set(p.id, p);
     const age = p.ageAt(start) ?? 26;
@@ -219,7 +235,7 @@ export function proposeSquadRenewal(
     const raw = combinedEstimate(decider, p.system.capacities, age, false, familyOf, est.fork(`dir-${p.id}`).next,
       scoutEst?.[p.id] ? { estimate: scoutEst[p.id], spread: scoutSpread } : undefined);
     rawEstimates.set(p.id, { ...raw });
-    return { player: p, age, category: 'S', homegrown: false, wasSenior: false, estimate: withMedia(raw, p, MEDIA_VISIBILITY.S) };
+    return { player: p, age, category: 'S', homegrown: false, wasSenior: false, estimate: withMedia(raw, p, MEDIA_VISIBILITY.S), uncertainty: RATING_NOISE * sdMarket };
   });
 
   // Con los valores reales, tampoco hay sesgos ni personalidad: el plan de la simulación de club.
@@ -305,7 +321,14 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
   }
   const senior = teamOf(inst, 'S')?.squad.members ?? [];
   const debuts = senior.filter((p) => !wasSenior.has(p.id) && world.homegrownOf(p.id) === inst.id).length;
+  const S_ = CLUB_SPORTS[inst.sport as keyof typeof CLUB_SPORTS];
+  const trueRating = (ids: string[]) => {
+    const xs = ids.map((id) => a.players.get(id)).filter((p): p is IClubPlayer => !!p).map((p) => bestSlot(S_!, p).rating);
+    return xs.length ? xs.reduce((x, y) => x + y, 0) / xs.length : undefined;
+  };
   world.recordSquadRenewal({
+    signedRating: S_ ? trueRating(a.plan.signed) : undefined,
+    releasedSeniorRating: S_ ? trueRating(a.plan.released.filter((id) => wasSenior.has(id))) : undefined,
     season: a.season, institutionId: inst.id, debuts, signings: a.plan.signed.length,
     released: a.plan.released.length, retired: a.plan.retired.length, intake,
     playingUp: a.plan.playingUp, reserveOverAge: a.plan.reserveOverAge,

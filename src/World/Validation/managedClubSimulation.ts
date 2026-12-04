@@ -80,6 +80,8 @@ export interface IManagedSeasonRecord {
   pressure?: number;
   /** De la renovación que armó este plantel (sin valor la primera temporada). */
   debuts?: number; signings?: number; released?: number; retired?: number; playingUp?: number;
+  /** Lo que valen de verdad los que fichó y los de la primera que dejó ir al armar esta temporada. */
+  signedRating?: number; releasedSeniorRating?: number;
   ratingByCategory: Partial<Record<TypeCategory, number>>;
   /** Lo que vale el entrenador principal de cada categoría del club. */
   coachByCategory: Partial<Record<TypeCategory, number>>;
@@ -169,6 +171,7 @@ export function simulateManagedClub(
       leagueRating: mean(league.slice(1).flatMap((t) => t.squad.members.map((p) => bestSlot(S, p).rating))),
       seniorMeanAge: mean(senior.map((p) => p.ageAt(start) ?? NaN)),
       homegrownInSenior: senior.filter((p) => world.homegrownOf(p.id) === 'club').length,
+      signedRating: renewal?.signedRating, releasedSeniorRating: renewal?.releasedSeniorRating,
       debuts: renewal?.debuts, signings: renewal?.signings, released: renewal?.released, retired: renewal?.retired, playingUp: renewal?.playingUp,
       coachByCategory: Object.fromEntries(CATEGORIES.map((c) => [c, world.coachOf('club', c)?.quality ?? NaN])),
       coachChanges: world.coachTenures.filter((t) => t.institutionId === 'club' && t.from === season && season > O.firstSeason).length,

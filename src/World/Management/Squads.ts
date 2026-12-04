@@ -39,6 +39,8 @@ export interface ISquadPlayerView {
   wasSenior: boolean;
   /** Capacidades estimadas. */
   estimate: AnyCaps;
+  /** Cuánto duda quien decide de lo que vale (desvío de su valoración, puntos). Sin valor, nada. */
+  uncertainty?: number;
   /** Temporadas de contrato que le quedan después de la que cierra (0 o sin valor: vence o no tiene). */
   contractRemaining?: number;
 }
@@ -64,10 +66,16 @@ export interface ISquadPlanParams {
    * cuesta lo que queda del contrato (contratos de jugadores, etapa 2).
    */
   contractWeight: number;
+  /**
+   * Cautela con lo que no conoce: puntos menos por cada punto de duda (`uncertainty`). Quien
+   * sabe que estima con error descuenta al que conoce poco (si no, ficha al que más se
+   * sobreestimó: la maldición del ganador).
+   */
+  uncertaintyAversion: number;
 }
 
 export const DEFAULT_SQUAD_PLAN_PARAMS: ISquadPlanParams = {
-  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0, veteranBias: 0, signingBias: 0, contractWeight: 0,
+  retirementAge: 37, playUpMargin: 2, continuityBonus: 1, originBias: 0, veteranBias: 0, signingBias: 0, contractWeight: 0, uncertaintyAversion: 0,
 };
 
 export interface ISquadPlan {
@@ -105,6 +113,8 @@ export function squadPlanParamsOf(d: IDirector): Partial<ISquadPlanParams> {
     continuityBonus: 2 * d.personality.commitment,
     originBias: d.judgment.originBias,
     veteranBias: 4 * (d.personality.riskAversion - 0.5),
+    // Sabe cuánto se equivoca quien sabe evaluar: el que no, confía en lo que ve.
+    uncertaintyAversion: d.capacities.playerEvaluation / 100,
   };
 }
 
@@ -139,7 +149,7 @@ export function planSquads(
       const v = views.get(x)!;
       const veteran = v.age >= 27 ? P.veteranBias : v.age <= 21 ? -P.veteranBias : 0;
       return (v.wasSenior || v.homegrown ? P.continuityBonus : 0) + (v.homegrown ? P.originBias : 0) + veteran
-        + (fromMarket.has(v) ? P.signingBias : 0) + P.contractWeight * Math.min(3, Math.max(0, v.contractRemaining ?? 0));
+        + (fromMarket.has(v) ? P.signingBias : 0) - P.uncertaintyAversion * (v.uncertainty ?? 0) + P.contractWeight * Math.min(3, Math.max(0, v.contractRemaining ?? 0));
     });
     for (const [x, slot] of chosen) {
       const v = views.get(x)!;

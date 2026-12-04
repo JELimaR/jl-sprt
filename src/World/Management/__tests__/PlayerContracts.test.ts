@@ -47,6 +47,11 @@ describe("contratos de los jugadores", () => {
     const plan = (w: number) => planSquads(tmpl, ["S"], [view(own, caps, 2)], [view(cand, better)], { contractWeight: w, continuityBonus: 0 });
     expect(plan(0).signed).toEqual([cand.id]);
     expect(plan(1.5).signed).toEqual([]);
+    // Cautela con lo que no conoce: el candidato, con más duda, se descuenta.
+    const unsure = (aversion: number) => planSquads(tmpl, ["S"], [{ ...view(own, caps), uncertainty: 0.5 }],
+      [{ ...view(cand, better), uncertainty: 3 }], { continuityBonus: 0, uncertaintyAversion: aversion });
+    expect(unsure(0).signed).toEqual([cand.id]);
+    expect(unsure(1).signed).toEqual([]);
   });
 
   const build = (professionalism = 0.5) => {
