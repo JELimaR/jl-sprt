@@ -101,7 +101,9 @@ export { formationEraOf } from './World/Sport/formationEra';
 
 // Gestión entre temporadas: decisores y acciones.
 export { PASSIVE_DECIDER } from './World/Management/SeasonDecision';
-export type { IManagementAction, IInstitutionSeasonContext, IInstitutionDecider, ManagementActionHandler, IManagementRecord, SeasonPhase } from './World/Management/SeasonDecision';
+export type { IManagementAction, IInstitutionSeasonContext, IInstitutionDecider, ManagementActionHandler, IManagementRecord, SeasonPhase, IInstitutionManagement } from './World/Management/SeasonDecision';
+export { DIRECTOR_CAPACITIES, PLAYER_FAMILIES, drawDirector, directorAge, evaluationNoise, judgmentBias, estimateCapacity, sportingDecisionMaker } from './World/Management/Directors';
+export type { DirectorRole, DirectorCapacity, PlayerFamily, IDirector, IDirectorJudgment, IDirectorPersonality, IDirectorTenure, IDirectorDrawOptions, IPlayerObservation } from './World/Management/Directors';
 export type { IPolityRegime, IHingeEventType, IHingeEffect } from './World/Polity/hingeEvents';
 // ElementController DTOs (contrato de la API de simulaciones de torneo).
 export type {

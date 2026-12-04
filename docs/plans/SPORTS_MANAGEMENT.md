@@ -111,6 +111,15 @@ Falta: varios países, niveles administrativos, estructura de edades y conectarl
   profesionalismo; método con la preparación física, la medicina y el análisis. Con el
   mismo nivel nominal, un plantel de handball de la época temprana le gana el 12 % de
   los partidos a uno moderno (uno moderno con 5 puntos menos, el 17 %).
+- **Paso 4, hecho: personas que deciden** (`src/World/Management/Directors.ts`).
+  Presidente y director deportivo con capacidades, juicio (sesgos por familia, edad y
+  origen; peso de la última temporada) y personalidad (compromiso con su libreto,
+  paciencia, aversión al riesgo, apertura), generados con su propio azar; estiman una
+  capacidad con su sesgo y un ruido que baja con su capacidad de evaluar. El mundo
+  registra la dirigencia de cada institución, las personas y los cargos (con sus
+  temporadas); `appoint-director` y `dismiss-director` son acciones de gestión. Sin
+  profesionalismo en el deporte del país no hay director deportivo. Falta: el retiro y
+  el mercado de dirigentes (personas que pasan de una institución a otra).
 - **Época:** el estado de cada deporte (popularidad y prácticas), con aparición y
   difusión endógenas, sin guion; las prácticas de cada deporte las declara su perfil.
   Las horas de formación de los generados pasan a depender de la época.

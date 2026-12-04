@@ -13,9 +13,10 @@ import { ProfilesFactory } from "jl-sprt-match";
 import { Polity } from "./Polity/Polity";
 import { SportState } from "./Sport/SportState";
 import {
-  IInstitutionDecider, IManagementAction, IManagementRecord, ManagementActionHandler,
+  IInstitutionDecider, IInstitutionManagement, IManagementAction, IManagementRecord, ManagementActionHandler,
   PASSIVE_DECIDER, SeasonPhase,
 } from "./Management/SeasonDecision";
+import { DirectorRole, IDirector, IDirectorTenure } from "./Management/Directors";
 
 /**
  * SportWorld — agregado dueño del ESTADO DEL MUNDO de simulación.
@@ -90,6 +91,9 @@ export class SportWorld {
   private _deciders: Map<string, IInstitutionDecider> = new Map();
   private _actionHandlers: Map<string, ManagementActionHandler> = new Map();
   private _managementLog: IManagementRecord[] = [];
+  private _people: Map<string, IDirector> = new Map();
+  private _management: Map<string, IInstitutionManagement> = new Map();
+  private _tenures: IDirectorTenure[] = [];
 
   constructor(season: number, seed: number | string, calendar?: JCalendar, rankings?: RankingStore) {
     this._currentSeason = season;
@@ -98,6 +102,11 @@ export class SportWorld {
     this._calendar = calendar ?? JCalendar.createFromYear(season);
     this._rankings = rankings ?? new RankingStore();
     this._ctx = new SimulationContext(this._calendar, this._random.fork('tournaments'), this._rankings);
+    // Acciones de gestión propias del mundo: nombrar y despedir a quienes dirigen.
+    this.registerManagementAction('appoint-director', (w, inst, a) =>
+      w.appointDirector(inst.id, a.role as DirectorRole, a.director as IDirector));
+    this.registerManagementAction('dismiss-director', (w, inst, a) =>
+      w.dismissDirector(inst.id, a.role as DirectorRole));
   }
 
   /** Crea un mundo nuevo cuyo calendario arranca en el año `season`. */
@@ -159,6 +168,82 @@ export class SportWorld {
   }
   /** Todo lo decidido, temporada por temporada. */
   get managementLog(): readonly IManagementRecord[] { return this._managementLog; }
+
+  // ==========================================================================
+  // Dirigencia de las instituciones
+  // ==========================================================================
+
+  /**
+   * Registra la dirigencia de una institución: su país (de ahí sale la época de su
+   * deporte) y su presidente. El director deportivo se nombra aparte (`appointDirector`).
+   */
+  setupInstitutionManagement(institutionId: string, opts: { polityId?: string; president: IDirector }): IInstitutionManagement {
+    if (this._management.has(institutionId)) throw new Error(`SportWorld: la institución '${institutionId}' ya tiene dirigencia`);
+    if (opts.polityId && !this._polities.has(opts.polityId)) throw new Error(`SportWorld: no existe el país '${opts.polityId}'`);
+    const m: IInstitutionManagement = { institutionId, polityId: opts.polityId, president: opts.president };
+    this._management.set(institutionId, m);
+    this.startTenure(institutionId, 'president', opts.president);
+    return m;
+  }
+
+  getInstitutionManagement(institutionId: string): IInstitutionManagement | undefined {
+    return this._management.get(institutionId);
+  }
+
+  /** ¿La institución puede tener director deportivo? Solo si su deporte ya es profesional en su país. */
+  canHaveSportingDirector(institutionId: string): boolean {
+    const m = this._management.get(institutionId);
+    const inst = this._institutions.get(institutionId);
+    if (!m?.polityId || !inst) return false;
+    return this.getSportState(m.polityId, inst.sport)?.isAvailable('professionalism') ?? false;
+  }
+
+  /**
+   * Nombra a una persona en un cargo; el anterior termina. Entre temporadas (después de
+   * `endSeason`), el cargo empieza en la temporada siguiente; durante la temporada, en la
+   * en curso.
+   */
+  appointDirector(institutionId: string, role: DirectorRole, director: IDirector): void {
+    const m = this._management.get(institutionId);
+    if (!m) throw new Error(`SportWorld.appointDirector: la institución '${institutionId}' no tiene dirigencia`);
+    if (role === 'sporting-director' && !this.canHaveSportingDirector(institutionId)) {
+      throw new Error(`SportWorld.appointDirector: el deporte de '${institutionId}' todavía no es profesional en su país`);
+    }
+    this.endTenure(institutionId, role);
+    if (role === 'president') m.president = director; else m.sportingDirector = director;
+    this.startTenure(institutionId, role, director);
+  }
+
+  /** Despide al director deportivo (el presidente no se despide: se reemplaza). */
+  dismissDirector(institutionId: string, role: DirectorRole): void {
+    const m = this._management.get(institutionId);
+    if (!m) throw new Error(`SportWorld.dismissDirector: la institución '${institutionId}' no tiene dirigencia`);
+    if (role === 'president') throw new Error('SportWorld.dismissDirector: al presidente se lo reemplaza (appointDirector)');
+    this.endTenure(institutionId, role);
+    m.sportingDirector = undefined;
+  }
+
+  /** Personas que dirigen o dirigieron en el mundo. */
+  getPerson(id: string): IDirector | undefined { return this._people.get(id); }
+  getPeople(): IDirector[] { return [...this._people.values()]; }
+  /** Todos los cargos, en orden. */
+  get tenures(): readonly IDirectorTenure[] { return this._tenures; }
+  tenuresOf(institutionId: string): IDirectorTenure[] { return this._tenures.filter((t) => t.institutionId === institutionId); }
+
+  /** Temporada desde la que rige un cambio hecho ahora. */
+  private effectiveSeason(): number {
+    return this._phase === 'in-season' ? this._currentSeason : this._currentSeason + 1;
+  }
+
+  private startTenure(institutionId: string, role: DirectorRole, d: IDirector): void {
+    this._people.set(d.id, d);
+    this._tenures.push({ personId: d.id, role, institutionId, from: this.effectiveSeason() });
+  }
+
+  private endTenure(institutionId: string, role: DirectorRole): void {
+    const open = this._tenures.find((t) => t.institutionId === institutionId && t.role === role && t.to === undefined);
+    if (open) open.to = this.effectiveSeason() - 1;
+  }
 
   // ==========================================================================
   // Entidades geográficas
@@ -281,6 +366,7 @@ export class SportWorld {
       const decider = this.getInstitutionDecider(institution.id);
       const actions: IManagementAction[] = decider.decide({
         season, institution, world: this, random: random.fork(institution.id),
+        management: this._management.get(institution.id),
       });
       for (const action of actions) {
         const handler = this._actionHandlers.get(action.kind);

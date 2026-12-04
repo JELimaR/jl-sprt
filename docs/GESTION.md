@@ -125,6 +125,26 @@ negociación, gestión económica, conducción.
   juvenil, el fichaje caro).
 - **Apertura a lo nuevo:** cuándo adopta las prácticas de la época (§3).
 
+**Implementado** (`src/World/Management/Directors.ts`, plan etapa 1 paso 4):
+
+| Qué | Cómo se genera |
+|---|---|
+| Edad | 35–70 |
+| Capacidades (evaluar jugadores, planificar, negociar, manejar la plata, conducir) | nivel + N(0, 6²) |
+| Sesgo por familia | N(0, 3²) puntos |
+| Sesgo por edad | N(0, 0.4²) puntos por año de diferencia con los 26 (> 0 prefiere al joven) |
+| Sesgo por origen | N(0, 2²) puntos a los de la casa |
+| Peso de la última temporada al juzgar | 0.2–0.8 |
+| Compromiso con su libreto, paciencia, aversión al riesgo, apertura | cada uno triangular en [0, 1], moda 0.5 |
+
+Al estimar una capacidad de un jugador ve el valor real más su sesgo más un ruido de
+desvío 12 − 0.1·evaluación (7 puntos con evaluación 50, 3 con 90). El mundo guarda la
+dirigencia de cada institución (su país, presidente y director deportivo), las personas
+y el historial de cargos; nombrar y despedir son acciones de gestión que un decisor
+puede devolver. Sin profesionalismo en el deporte del país no se puede nombrar director
+deportivo y lo deportivo lo decide el presidente. Valores fijados al diseñar; no hay
+datos con que calibrarlos.
+
 Las personas **persisten**: tienen carrera, pueden pasar de una institución a otra y
 envejecen. Eso pide un registro de personas en el mundo (`SportWorld` §1.1 lo dejaba para
 después); hoy los jugadores viven dentro del plantel de cada team.
