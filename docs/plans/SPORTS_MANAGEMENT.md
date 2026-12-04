@@ -279,7 +279,12 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
   la dirección pesa todavía menos (pendiente). Lo que se diseñó: Preparador físico, analista y asistente por categoría, según las
   prácticas de la institución (preparación física, análisis del rival) y el rubro
   funcionamiento.
-- **Paso 4: validación.** Con entrenadores, despidos y ayudantes: cuánto separa a una
+- **Paso 4, hecho en handball: validación** (`GESTION.md` §8.2). La primera medición mostró
+  que la "terca" ganaba por no fichar (maldición del ganador): se agregó la cautela con lo
+  que no se conoce y se separaron terquedad y lealtad. Después, evaluar bien suma 4.6
+  puntos, no ser terco 3.1, la paciencia 7.3 y la lealtad resta 5.0 (todavía sin química);
+  la hábil queda a 0.6 de quien ve todo. Falta: más semillas y los otros deportes.
+  Lo que se diseñó: Con entrenadores, despidos y ayudantes: cuánto separa a una
   dirigencia hábil de una terca, y la permanencia media contra la real.
 
 **Etapa 3 — Mercado de jugadores entre instituciones.** Pases entre instituciones del
@@ -316,10 +321,13 @@ esto llegan el retiro y el mercado de dirigentes (pendientes del paso 4 de la et
 Va después de la etapa 2 (usa la evaluación del paso 2) y antes o junto con la etapa 6.
 
 **Pendientes sueltos (lista única; se agregan a medida que aparecen).**
-- *Validación:* la dirección pesa poco entre dirigencias "buenas": la hábil y la terca casi
-  no se distinguen y la variación entre semillas es mayor que la diferencia (etapa 2,
-  pasos 2 y 2b). Hace falta pesar más la dirección (pedido de diseño) y medir con más
-  semillas.
+- *Validación:* con la cautela y la terquedad separada de la lealtad, la dirección pesa
+  (§8.2); falta medir con más semillas y en los otros deportes, y volver a medir con la
+  prensa y con la química.
+- *Química (medida):* un grupo afiatado vale como +1.9 puntos de valoración en handball,
+  +1.6 en vóley, +2.6 en fútbol y nada en básquet 3x3 (revisar: en 3x3 las relaciones no
+  cambian el resultado). Valorar el plantel como el entrenador (modelo colectivo con
+  relaciones), en jl-sprt-match y en jl-sprt.
 - *Entrenadores:* calibrar el umbral de despido (en las rivales, los despidos son el 10 %
   de las salidas; en las ligas reales, la mayoría); los entrenadores de las formativas
   siguen altos (61–65); el entrenador casi no pesa en la formación de los jugadores; la

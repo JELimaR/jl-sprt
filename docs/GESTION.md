@@ -734,6 +734,54 @@ el mercado y la cantera) y con la época (un deporte que madura).
 
 ---
 
+### 8.2 Validación de la etapa 2 (paso 4)
+
+Handball, simulación de club, temporadas 11–30. Primero con 11 semillas y las dirigencias
+de antes; después, con las correcciones, con 6 semillas y variantes que cambian un rasgo a
+la vez (diferencias pareadas por semilla, ± error estándar).
+
+**Lo que mostró la primera medición** (11 semillas): la "terca" de antes (63 %) le ganaba a
+la hábil (61 %; −2.1 ± 1.4 pareado). No por terca sino por leal: casi no fichaba (0.3 por
+temporada), y fichar es perder cuando se estima con ruido, porque se elige al candidato que
+más se sobreestimó (la maldición del ganador; con los valores reales se ficha 0.5 por
+temporada). Dos correcciones:
+- **Cautela con lo que no se conoce** (`uncertaintyAversion`, §6.1): al armar la primera,
+  cada jugador se descuenta por cuánto se duda de lo que vale; quien sabe evaluar descuenta
+  más (sabe que se equivoca).
+- **Terquedad y lealtad separadas** (§4): la terquedad es tener un sesgo y mantenerlo a
+  toda costa (no corrige sus sesgos al estimar, confía en su ojo más que en el cuerpo
+  técnico, actualiza lento, defiende sus fichajes); la lealtad es el apego a lo que tiene.
+
+**Después** (6 semillas; valor real de los fichados y de los soltados contra la media de la
+liga, en puntos de valoración):
+
+| Quien decide | Puntos | Fichajes por temporada | Fichados | Soltados |
+|---|---|---|---|---|
+| Valores reales | 67 % | 0.5 | +0.4 | −0.9 |
+| Hábil (evaluación 85) | 66 % | 0.8 | +0.2 | −1.0 |
+| Realista | 64 % | 1.7 | −0.8 | −1.0 |
+| Hábil ciega (la hábil con evaluación 30) | 61 % | 0.6 | −0.6 | −0.9 |
+| Abierta (sobrevalora a los veteranos, pero corrige) | 61 % | 1.7 | −1.0 | −0.7 |
+| Leal (la realista con lealtad 0.95) | 59 % | 1.3 | −0.9 | −0.6 |
+| Terca (el mismo sesgo, mantenido) | 58 % | 2.4 | −1.1 | −1.3 |
+| Impaciente | 57 % | 3.1 | −1.3 | −1.1 |
+
+Diferencias pareadas: evaluar bien (hábil − hábil ciega) +4.6 ± 2.1 (5 de 6 semillas);
+la terquedad (abierta − terca) +3.1 ± 1.8 (5 de 6); la lealtad (leal − realista) −5.0 ± 1.3
+(0 de 6); la paciencia (realista − impaciente) +7.3 ± 1.4 (6 de 6); la hábil queda a 0.6 ±
+1.6 de decidir con los valores reales.
+
+- **Ahora la dirección pesa y en el sentido esperado:** evaluar bien, no ser terco y ser
+  paciente suman, cada uno, de 3 a 7 puntos porcentuales; la hábil casi iguala a quien ve
+  todo.
+- **La lealtad resta 5 puntos:** se queda con jugadores peores. Pero todavía nadie ve la
+  química (lo que vale un grupo que juega junto), que en handball vale ~2 puntos de
+  valoración (medido: un grupo afiatado contra el mismo recién armado). Con la química, la
+  lealtad debería costar menos o pagar en parte: queda para la valoración colectiva.
+- Esta medición es anterior a la prensa (§5.2): la fama todavía era un sorteo.
+- Pendiente: más semillas (las diferencias de 3 puntos tienen error de ~2) y los otros
+  deportes.
+
 ## 9. Preguntas abiertas
 
 1. **Ritmo de la época:** con qué probabilidad aparece y a qué velocidad se difunde cada
