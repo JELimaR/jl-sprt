@@ -1,5 +1,5 @@
 import { JDateTime, type TypeHalfWeekOfYear } from "jl-calendar";
-import { CLUB_SPORTS, type IClubPlayer, type IClubSport } from "jl-sprt-match";
+import { CLUB_SPORTS, bestSlot, type IClubPlayer, type IClubSport } from "jl-sprt-match";
 import type { IRandomSource, TypeCategory } from "jl-sprt-core";
 import type { SportWorld } from "../SportWorld";
 import type { Institution } from "../../JSportModule/data/Entities/Institution";
@@ -8,9 +8,9 @@ import { institutionFormationEra } from "./practices";
 import type { ScoutingRange } from "../Technology/technology";
 import { sportingDecisionMaker, type IDirector, type PlayerFamily } from "./Directors";
 import { MEDIA_VISIBILITY, mediaBias, signingBiasOf } from "./mediaAmbience";
-import { contractWeightOf, playerContractLength, playerSalary } from "./PlayerContracts";
+import { contractWeightOf, offeredContractLength, playerSalary } from "./PlayerContracts";
 import type { IInstitutionDecider, IManagementAction } from "./SeasonDecision";
-import { combinedEstimate, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
+import { combinedEstimate, estimatedView, levelFromSpending, planSquads, squadPlanParamsOf, type ISquadPlan, type ISquadPlayerView } from "./Squads";
 
 /**
  * La renovación de planteles en el mundo (paso 6): arma la propuesta con lo que la
@@ -39,6 +39,12 @@ export interface ISquadRenewalAction extends IManagementAction {
   players: Map<string, IClubPlayer>;
   /** Chicos nuevos por categoría. */
   intake: Partial<Record<TypeCategory, IClubPlayer[]>>;
+  /**
+   * Los contratos que ofrece a los de la primera que firman (los nuevos, los que suben, a los
+   * que se les venció): temporadas y lo que se los valora sobre la media de la primera.
+   * Vacío sin profesionalismo (amateurs).
+   */
+  contracts: Map<string, { length: number; relativeValue: number }>;
   /** Niveles con que se generaron los candidatos y los chicos. */
   marketLevel: number;
   academyLevel: number;
@@ -200,7 +206,8 @@ export function proposeSquadRenewal(
 
   // Con los valores reales, tampoco hay sesgos ni personalidad: el plan de la simulación de club.
   // Los contratos pesan siempre (dejar ir a uno con contrato cuesta, se vea lo que se vea).
-  const contractWeight = contractWeightOf(decider);
+  const professional = has('professionalism');
+  const contractWeight = professional ? contractWeightOf(decider) : 0;
   const plan = planSquads(S, inst.categories, views, market,
     opts.perfectInformation ? { contractWeight } : { ...squadPlanParamsOf(decider), signingBias: signingBiasOf(decider, pressure), contractWeight });
 
@@ -209,7 +216,25 @@ export function proposeSquadRenewal(
   for (const [c, need] of Object.entries(plan.intake) as [TypeCategory, string[]][]) {
     intake[c] = S.generate(`${institutionId}/${season}/${c}/C`, academyLevel, intakeGen.fork(c).next, need, { season, category: c, formation: true, era });
   }
-  return { kind: 'renew-squads', season, plan, players, intake, marketLevel, academyLevel };
+  // Los contratos que ofrece: según lo que valora a cada uno (contra la media de la primera),
+  // su edad y el proyecto en curso.
+  const contracts = new Map<string, { length: number; relativeValue: number }>();
+  if (professional) {
+    const byId = new Map([...views, ...market].map((v) => [v.player.id, v]));
+    const senior = [...plan.assignment].filter(([, a]) => a.category === 'S').map(([id]) => byId.get(id)!);
+    const value = new Map(senior.map((v) => [v.player.id, bestSlot(S, estimatedView(v)).rating]));
+    const meanValue = senior.length ? [...value.values()].reduce((x, y) => x + y, 0) / senior.length : 0;
+    const goal = world.projectOf(institutionId)?.goal;
+    const neg = random.fork('contracts');
+    for (const v of senior) {
+      const c = world.playerContract(v.player.id);
+      if (c && c.institutionId === institutionId && c.until >= season) continue;
+      const relativeValue = value.get(v.player.id)! - meanValue;
+      const firstContract = v.category !== 'S';
+      contracts.set(v.player.id, { relativeValue, length: offeredContractLength({ age: v.age, relativeValue, firstContract, goal }, neg.fork(v.player.id).next) });
+    }
+  }
+  return { kind: 'renew-squads', season, plan, players, intake, marketLevel, academyLevel, contracts };
 }
 
 /** Aplica la renovación: cada categoría queda con lo decidido, más los chicos nuevos. */
@@ -239,13 +264,11 @@ export function applySquadRenewal(world: SportWorld, inst: Institution, action: 
   const b = world.getEconomy(inst.id);
   const squadSpend = b?.budget ? b.budget.total * b.budget.shares.squad : b?.lastRevenue !== undefined ? 0.6 * b.lastRevenue : undefined;
   const seniorSlots = teamOf(inst, 'S')?.squad.memberIds.length ?? 0;
-  const goal = world.projectOf(inst.id)?.goal;
-  for (const [id, { category }] of a.plan.assignment) {
-    if (category !== 'S') continue;
-    const c = world.playerContract(id);
-    if (c && c.institutionId === inst.id && c.until >= a.season) continue;
-    const age = a.players.get(id)!.ageAt(start) ?? 26;
-    world.signPlayer(id, { institutionId: inst.id, from: a.season, until: a.season - 1 + playerContractLength(age, goal), salary: playerSalary(squadSpend, seniorSlots) });
+  for (const [id, offer] of (a.contracts as ISquadRenewalAction['contracts'] | undefined) ?? []) {
+    world.signPlayer(id, {
+      institutionId: inst.id, from: a.season, until: a.season - 1 + offer.length,
+      salary: playerSalary(squadSpend, seniorSlots, offer.relativeValue),
+    });
   }
   let intake = 0;
   for (const [c, kids] of Object.entries(a.intake) as [TypeCategory, IClubPlayer[]][]) {

@@ -700,8 +700,9 @@ export class SportWorld {
     return cost;
   }
 
-  /** Los de la primera al crear la dirigencia: contratos escalonados de 1 a 3 temporadas, sin salario conocido. */
+  /** Los de la primera al crear la dirigencia (con profesionalismo): contratos escalonados de 1 a 3 temporadas, sin salario conocido. */
   private registerCurrentPlayerContracts(institutionId: string): void {
+    if (!this.hasPractice(institutionId, 'professionalism')) return; // amateurs: sin contratos
     const team = this._institutions.get(institutionId)?.getTeam('S') as unknown as { squad?: { memberIds: string[] } } | undefined;
     for (const id of team?.squad?.memberIds ?? []) {
       if (this._playerContracts.has(id)) continue;

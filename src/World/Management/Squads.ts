@@ -86,7 +86,7 @@ export interface ISquadPlan {
 }
 
 /** Una vista del jugador cuyas capacidades son las estimadas (para valorar con el adaptador del deporte). */
-function estimatedView(v: ISquadPlayerView): IClubPlayer {
+export function estimatedView(v: ISquadPlayerView): IClubPlayer {
   const view = Object.create(v.player) as IClubPlayer;
   Object.defineProperty(view, 'system', { value: { ...v.player.system, capacities: v.estimate } });
   Object.defineProperty(view, 'id', { value: v.player.id });

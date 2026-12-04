@@ -8,20 +8,28 @@ import { SportWorld } from "../../SportWorld";
 import { Polity } from "../../Polity/Polity";
 import { SportState } from "../../Sport/SportState";
 import { drawDirector } from "../Directors";
-import { contractWeightOf, playerContractLength, playerSalary, releaseCost } from "../PlayerContracts";
+import { contractWeightOf, offeredContractLength, playerSalary, releaseCost } from "../PlayerContracts";
 import { planSquads } from "../Squads";
 import { SQUAD_RENEWAL_DECIDER } from "../squadRenewal";
 
 describe("contratos de los jugadores", () => {
-  it("duración según la edad y el proyecto; costo de dejarlo ir; peso según quien cuida la plata", () => {
-    expect(playerContractLength(20)).toBe(3);
-    expect(playerContractLength(20, "develop")).toBe(4);
-    expect(playerContractLength(26)).toBe(2);
-    expect(playerContractLength(26, "develop")).toBe(3);
-    expect(playerContractLength(32, "develop")).toBe(1);
+  it("duración: más larga a quien se valora, más corta a los veteranos; el proyecto y la negociación la mueven", () => {
+    const mean = (o: Parameters<typeof offeredContractLength>[0]) =>
+      Array.from({ length: 600 }, (_, k) => offeredContractLength(o, createRandomSource(`n${k}`).next)).reduce((a, b) => a + b, 0) / 600;
+    const base = { age: 26, relativeValue: 0, firstContract: false };
+    expect(mean(base)).toBeGreaterThan(2.2);
+    expect(mean(base)).toBeLessThan(2.8);
+    expect(mean({ ...base, relativeValue: 8 })).toBeGreaterThan(mean(base) + 0.8);
+    expect(mean({ ...base, relativeValue: -8 })).toBeLessThan(mean(base) - 0.8);
+    expect(mean({ ...base, age: 32 })).toBeLessThan(mean(base) - 0.8);
+    expect(mean({ ...base, age: 20, goal: "develop" })).toBeGreaterThan(mean(base) + 0.7);
+    const all = Array.from({ length: 300 }, (_, k) => offeredContractLength({ age: 34, relativeValue: 10, firstContract: false }, createRandomSource(`v${k}`).next));
+    expect(Math.max(...all)).toBeLessThanOrEqual(2);
+    expect(Math.min(...all)).toBeGreaterThanOrEqual(1);
     expect(releaseCost({ institutionId: "I", from: 2200, until: 2203, salary: 2 }, 2200)).toBe(6);
     expect(releaseCost({ institutionId: "I", from: 2200, until: 2200, salary: 2 }, 2200)).toBe(0);
     expect(playerSalary(160, 16)).toBe(10);
+    expect(playerSalary(160, 16, 5)).toBeGreaterThan(10);
     expect(playerSalary(undefined, 16)).toBe(0);
     const d = drawDirector(createRandomSource("c"), { id: "c", level: 50, season: 2200 });
     expect(contractWeightOf({ ...d, capacities: { ...d.capacities, financialManagement: 90 } }))
@@ -41,11 +49,11 @@ describe("contratos de los jugadores", () => {
     expect(plan(1.5).signed).toEqual([]);
   });
 
-  const build = () => {
+  const build = (professionalism = 0.5) => {
     const world = SportWorld.createFromYear(2200, 5);
     world.addPolity(new Polity([{ name: "A", population: 300_000, areaKm2: 100, agglomeration: "A" }],
       { id: "P", name: "P", seed: 1, startYear: 2199, events: false }));
-    world.addSportState(new SportState({ polityId: "P", sport: "handball", popularity: 0.2, adoption: { professionalism: 0.5 }, noise: false }));
+    world.addSportState(new SportState({ polityId: "P", sport: "handball", popularity: 0.2, adoption: { professionalism }, noise: false }));
     const inst = new Institution({
       id: "I1", name: "I1", shortName: "I1", abrevName: "I1",
       headquarters: new Town({ i: "T1", n: "T1", c: "C", p: 1, a: 1 }), funtationDay: new JDate(13556), sport: "handball",
@@ -81,5 +89,12 @@ describe("contratos de los jugadores", () => {
     expect(world.playerContract("x")).toBeUndefined();
     world.signPlayer("y", { institutionId: "I1", from: 2201, until: 2204, salary: 3 });
     expect(world.endPlayerContract("y", "I1", true)).toBe(0);
+  }, 60_000);
+
+  it("sin profesionalismo no hay contratos: son amateurs", () => {
+    const { world, inst } = build(0);
+    world.closeSeason();
+    world.closeSeason();
+    for (const id of seniorIds(inst)) expect(world.playerContract(id)).toBeUndefined();
   }, 60_000);
 });
