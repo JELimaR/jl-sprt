@@ -787,6 +787,12 @@ la terquedad (abierta − terca) +3.1 ± 1.8 (5 de 6); la lealtad (leal − real
   valoración (medido: un grupo afiatado contra el mismo recién armado). Con la química, la
   lealtad debería costar menos o pagar en parte: queda para la valoración colectiva.
 - Esta medición es anterior a la prensa (§5.2): la fama todavía era un sorteo.
+- **Con la prensa y la química** (mismas 6 semillas, handball, 30 temporadas; % de puntos):
+  con información perfecta 67.7, hábil 66.1, realista 65.1, leal 63.9. Todas suben (la
+  química también la usa quien ve todo: +2.2 ± 1.4 la perfecta), y la leal es la que más
+  (+4.2 ± 1.4). **La lealtad ahora cuesta −1.2 ± 0.9** (leal − realista; antes −3.0 con la
+  misma cuenta): ver la química le devuelve gran parte de lo que perdía, pero todavía no
+  paga. Evaluar bien sigue sumando (hábil − realista +1.0 ± 0.7, 5 de 6).
 - Pendiente: más semillas (las diferencias de 3 puntos tienen error de ~2) y los otros
   deportes.
 
