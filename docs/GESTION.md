@@ -660,9 +660,8 @@ temporadas que quedan.
    talento en las instituciones con más atracción (contra la de los títulos de cada época).
 
 **Para decidir.**
-- El precio: si va en esta etapa (con la caja mínima) o en la etapa 4. Sin precio, el
-  mercado es solo de libres: aprovecha al que otros sueltan, pero nadie vende caro al que
-  otros sobrevaloran.
+- ~~El precio~~ **decidido:** va en esta etapa (paso 3), de caja a caja con la economía
+  mínima; los salarios siguen en la etapa 4.
 - Las formativas: los juveniles de otras instituciones (captación) quedan fuera de esta
   etapa; el mercado es de la primera.
 
