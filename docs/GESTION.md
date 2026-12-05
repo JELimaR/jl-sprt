@@ -582,6 +582,90 @@ con las prácticas, y el club con ellas o sin preparación física ni análisis 
   informa, el juicio de quien decide pesa menos, y la variación entre semillas sigue siendo
   mayor que la diferencia entre dirigencias.
 
+### 6.5 Mercado de jugadores entre instituciones (diseño, etapa 3)
+
+Hoy cada institución arma su primera con candidatos que se generan para ella (§6.1) y los
+que suelta desaparecen. Nadie más valora a un jugador, así que evaluar bien solo sirve para
+no equivocarse uno. Con el mercado, los jugadores pasan de una institución a otra y evaluar
+bien sirve también para **aprovechar los errores de los demás**: fichar al que otro
+subvalora (y suelta o vende barato) y dejar ir al que otro sobrevalora. Sigue la forma del
+mercado de entrenadores (§6.2): rondas entre temporadas, en el paso de decidir.
+
+**Quiénes están en el mercado.**
+- **Los libres:** los que una institución suelta (ya no desaparecen) y aquellos a los que
+  se les venció el contrato y no renovaron. Siguen libres hasta 2 temporadas; después se
+  retiran (antes, si llegan a la edad de retiro).
+- **Los transferibles:** los de otra institución que esta no tiene en su plan (los
+  ofrece) y, con precio, cualquiera con contrato (paso 3).
+- **El resto del mundo:** el mercado generado sigue, para lo que el mundo no simula (otras
+  ligas, otros países). Su tamaño baja con lo que el alcance del scouting ya cubre con
+  instituciones del mundo: si el mundo tiene todo el país, en alcance país no se genera nada.
+
+**Qué ve cada uno.** Lo que ve una institución depende del alcance de su scouting (§5,
+tecnología): la ciudad, el país, el continente, el mundo.
+- A los suyos, con lo que cree de ellos (§6.3).
+- A los de otras instituciones que alcanza: los vio jugar contra la suya y la prensa
+  habla de ellos. Lo estima su cuerpo técnico (el scouting, con su desvío, más el analista
+  si lo hay), con la nota de la prensa (§5.2) según su susceptibilidad, y quien decide lo
+  combina con su mirada como hoy al mercado. Lo que estima no se guarda (solo se guarda lo de
+  los suyos y lo de los que ficha); queda para después una memoria de los seguidos.
+- A los libres, igual que a los de otras instituciones (con lo que vio cuando tenían club).
+
+**Las rondas** (entre `decideSeason` y la apertura, después del mercado de entrenadores,
+para que cada uno decida con su entrenador nuevo):
+1. **Plan:** cada institución arma la primera como hoy (`planSquads`), con los candidatos
+   que ve: libres, transferibles y generados. De ahí salen a quién quiere (en orden, con lo
+   que vale para ella: la diferencia con el que reemplaza en su puesto) y a quién deja ir.
+2. **Ofertas:** en orden de atracción de la institución (como los entrenadores), cada una
+   le ofrece contrato al primero de su lista que siga disponible.
+3. **El jugador elige** entre las ofertas que tiene y lo que tiene (su club, si lo quiere;
+   seguir libre). Lo que le importa:
+   - el nivel del club (la atracción: §6.2) y si juega en primera división;
+   - los minutos que espera (si entra de titular en el plan del que lo ofrece);
+   - el contrato (temporadas; desde la etapa 4, el salario);
+   - el arraigo: quedarse en su club (más si es de la casa) y en su país (menos con la
+     globalización);
+   - su ambición y su apego (rasgos del jugador, ver abajo), con ruido.
+4. Las que no consiguieron a quien querían pasan al siguiente de su lista; las que
+   perdieron a uno (se fue a otro club) rehacen su plan en esa misma ronda. Hasta 5 rondas;
+   lo que queda sin cubrir se cubre con el mercado generado (como hoy).
+
+**Contratos.** Al vencer, el club ofrece renovar a quien quiere y el jugador decide entre esa
+oferta y las de afuera (pasa a ser libre si no renueva). Quien tiene contrato solo se va
+si su club lo suelta o (paso 3) si alguien paga su precio y el jugador quiere irse.
+
+**Los rasgos del jugador.** Los jugadores del core no tienen motivos (lo psicológico es su
+juego: concentración, temple, determinación). El mundo les agrega, como a las personas que
+deciden, una **ambición** (cuánto pesa el nivel del club y jugar) y un **apego** (cuánto
+pesa quedarse en su club y en su país), sorteados de su id, sin tocar el core.
+
+**El precio (paso 3).** Para vender al sobrevalorado hace falta precio. Con la economía
+mínima (§7.1) ya hay caja: el pase se paga de caja a caja. El precio lo acuerdan las dos
+partes entre lo que vale el jugador para el que vende (lo que perdería, más lo que le queda
+de contrato) y lo que vale para el que compra (lo que gana), según lo que estima cada uno; si
+lo que estima el que compra no alcanza lo que pide el que vende, no hay pase. El reparto
+entre esos dos límites depende de la necesidad de cada uno (y del manejo de la plata de
+quien negocia). Puntos a dinero: con el salario de un jugador de ese valor (§6.1) por las
+temporadas que quedan.
+
+**Los pasos.**
+1. Libres y transferibles sin precio: lo que se suelta queda en el mercado y lo ficha otra
+   institución del mundo; el jugador elige entre ofertas.
+2. Renovación con elección del jugador (al vencer, el jugador decide).
+3. Pases con precio, de caja a caja.
+4. Validación (§8): las rivales deciden como quien decide en el club, con error (hoy, con
+   los valores reales: en un mercado, el que no se equivoca no deja errores para
+   aprovechar). Se mide cuánto paga evaluar bien con mercado y sin él; si los jugadores
+   que cambian de club estaban subvalorados por quien los dejó ir; la concentración del
+   talento en las instituciones con más atracción (contra la de los títulos de cada época).
+
+**Para decidir.**
+- El precio: si va en esta etapa (con la caja mínima) o en la etapa 4. Sin precio, el
+  mercado es solo de libres: aprovecha al que otros sueltan, pero nadie vende caro al que
+  otros sobrevaloran.
+- Las formativas: los juveniles de otras instituciones (captación) quedan fuera de esta
+  etapa; el mercado es de la primera.
+
 ---
 
 ## 7. Economía

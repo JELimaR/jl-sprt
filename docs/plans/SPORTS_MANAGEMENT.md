@@ -291,6 +291,9 @@ Pasos (el objetivo de fondo: que la dirección pese, en la gestión y en los cue
 mundo y jugadores libres: valoración estimada, interés de las dos partes, el jugador
 elige (nivel del club, minutos que espera). Contratos con duración (el salario llega en la etapa 4):
 vencen, se renuevan o el jugador se va libre. El mercado deja de ser un generador.
+Diseño en `GESTION.md` §6.5. Pasos: (1) libres y transferibles sin precio, el jugador elige
+entre ofertas; (2) renovación con elección del jugador; (3) pases con precio, de caja a
+caja; (4) validación con rivales que se equivocan.
 
 **Etapa 4 — Economía completa.** Sobre la mínima de la etapa 1: salarios en los contratos
 (cero en la época amateur), precio de los pases, ventas de jugadores, premios, derechos y
